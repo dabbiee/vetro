@@ -245,7 +245,7 @@ dialog::backdrop{background:var(--scrim);backdrop-filter:blur(4px)}
 @media (max-width:420px){.stats{grid-template-columns:minmax(0,1fr)}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 .hl-range{display:flex;gap:8px;margin:4px 0 14px}
-.rings{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;justify-items:center;margin-top:8px}
+.rings{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;justify-items:center;margin-top:8px}
 .ring{text-align:center;min-width:0}
 .ring .rl{color:var(--muted,#A3ABBF);font-size:13px;margin-top:2px}
 .ring .rv{font-size:13px;font-weight:600;margin-top:2px}
@@ -258,7 +258,9 @@ dialog::backdrop{background:var(--scrim);backdrop-filter:blur(4px)}
 .wo i{width:8px;height:8px;border-radius:50%;background:#F2B44C;flex:none}
 .wo-t{flex:1;display:grid;min-width:0}
 .wo-t b{font-weight:600}
-@media (max-width:640px){.rings{grid-template-columns:repeat(2,1fr)}}
+@media (max-width:640px){.rings{grid-template-columns:repeat(2,minmax(0,1fr))}.ring svg{width:76px;height:76px}}
+.view,.wrap{grid-template-columns:minmax(0,1fr)}
+header.bar{min-width:0}
 </style>
 
 </head><body>
