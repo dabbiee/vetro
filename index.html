@@ -156,7 +156,8 @@ h3{font-size:14px;font-weight:600;margin:0}
 .chipev.g{border-left-color:var(--c-google)}
 .more{font-size:11px;color:var(--faint);padding-left:4px}
 .dots{display:none;gap:3px;flex-wrap:wrap}
-.dots i{width:6px;height:6px;border-radius:50%;background:var(--c-planner)} .dots i.g{background:var(--c-google)}
+.dots i{width:6px;height:6px;border-radius:50%;background:var(--c-planner)} .dots i.g{background:var(--c-google)} .dots i.m{background:var(--warn)}
+.chipev.m{border-left-color:var(--warn)} .bar-src.m{background:var(--warn)} .legend i.m{background:var(--warn)}
 .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--muted)}
 .legend span{display:inline-flex;align-items:center;gap:6px}
 .legend i{width:10px;height:10px;border-radius:3px;background:var(--c-planner)} .legend i.g{background:var(--c-google)}
@@ -266,7 +267,7 @@ dialog::backdrop{background:var(--scrim);backdrop-filter:blur(4px)}
         <button class="icon-btn" id="calNext" aria-label="Mese successivo"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m9 18 6-6-6-6"/></svg></button>
         <button class="btn small ghost" id="calToday">Oggi</button>
         <div class="spacer" style="flex:1"></div>
-        <div class="legend"><span><i class="g"></i>Google</span><span><i></i>Planner</span></div>
+        <div class="legend"><span><i class="g"></i>Google</span><span><i class="m"></i>Telefono</span><span><i></i>Planner</span></div>
         <button class="btn small" id="addEv">Nuovo evento</button>
       </div>
       <div class="grid7" id="calDow"></div>
@@ -563,7 +564,7 @@ function normG(e, cal){
   const start = allDay ? parseYmd(e.start.date) : new Date(e.start && e.start.dateTime);
   let end = allDay ? parseYmd((e.end && e.end.date) || e.start.date) : new Date((e.end && e.end.dateTime) || e.start.dateTime);
   if(isNaN(start)) return null; if(isNaN(end)) end = start;
-  return {src:'g', cal:cal.id, calName:cal.name, id:String(e.id||''), title:String(e.summary||'(senza titolo)'), start, end, allDay,
+  return {src:'g', cal:String(e._calId||cal.id), calName:String(e._calName||cal.name), id:String(e.id||''), title:String(e.summary||'(senza titolo)'), start, end, allDay,
     location:String(e.location||''), notes:String(e.description||'').replace(/<[^>]*>/g,' ').trim(), recurring:!!e.recurringEventId};
 }
 function ensureWatches(){
@@ -617,7 +618,19 @@ function localEvents(){
   const items = (S.docs['ev-local'] && S.docs['ev-local'].items) || [];
   return items.map(e => ({src:'p', id:e.id, title:e.title, allDay:!!e.allDay, start: e.allDay ? parseYmd(e.date) : new Date(e.start), end: e.allDay ? addDays(parseYmd(e.date),1) : new Date(e.end), location:e.location||'', notes:e.notes||'', calName:'Planner'})).filter(e=>!isNaN(e.start));
 }
-function allEvents(){ return [...Object.values(S.gEvents).flat(), ...localEvents()].sort((a,b)=>a.start-b.start); }
+// Calendari del telefono (Samsung, Outlook, ecc.): il telefono li copia in "cal-mirror"
+const isGoogleType = t => /google/i.test(String(t||''));
+function mirrorDoc(){ return S.docs['cal-mirror'] || null; }
+function mirrorEvents(){
+  const m = mirrorDoc(); if(!m) return [];
+  const cals = Object.fromEntries((m.calendars||[]).map(c => [String(c.id), c]));
+  const haveGoogle = Object.values(S.gEvents).some(l => l.length);
+  return (m.events||[]).filter(e => { const c = cals[String(e.calId)]; return !(haveGoogle && c && isGoogleType(c.type)); })
+    .map(e => { const c = cals[String(e.calId)] || {}; return {src:'m', cal:String(e.calId), calName:'Telefono · '+(c.name||'Calendario'), id:String(e.id), title:String(e.title||'(senza titolo)'),
+      start:new Date(e.begin), end:new Date(e.end), allDay:!!e.allDay, location:String(e.location||''), notes:String(e.desc||''), recurring:!!e.recurring, color:e.color}; })
+    .filter(e => !isNaN(e.start));
+}
+function allEvents(){ return [...Object.values(S.gEvents).flat(), ...mirrorEvents(), ...localEvents()].sort((a,b)=>a.start-b.start); }
 function eventsOn(dayStr, evs){
   const d0 = parseYmd(dayStr), d1 = addDays(d0,1);
   return evs.filter(e => e.allDay ? (e.start < d1 && e.end > d0) : (e.start < d1 && (e.end > d0 || +e.start === +d0)));
@@ -625,9 +638,9 @@ function eventsOn(dayStr, evs){
 function evRow(e, showDay){
   const when = e.allDay ? 'Tutto il giorno' : `${hm(e.start)}–${hm(e.end)}`;
   const meta = [showDay ? shortDay(e.start) : '', when, e.location, e.calName].filter(Boolean).map(esc).join(' · ');
-  return `<div class="item click" role="button" tabindex="0" data-ev="${esc(e.src)}|${esc(e.cal||'')}|${esc(e.id)}"><span class="bar-src ${e.src==='g'?'g':''}"></span><div style="min-width:0"><div class="tt">${esc(e.title)}</div><div class="meta">${meta}</div></div><span class="faint">${e.recurring?'↻':''}</span></div>`;
+  return `<div class="item click" role="button" tabindex="0" data-ev="${esc(e.src)}|${esc(e.cal||'')}|${esc(e.id)}"><span class="bar-src ${e.src==='g'?'g':e.src==='m'?'m':''}"></span><div style="min-width:0"><div class="tt">${esc(e.title)}</div><div class="meta">${meta}</div></div><span class="faint">${e.recurring?'↻':''}</span></div>`;
 }
-function findEv(key){ const [src,cal,id] = key.split('|'); return allEvents().find(e => e.src===src && e.id===id && (src!=='g' || e.cal===cal)); }
+function findEv(key){ const [src,cal,id] = key.split('|'); return allEvents().find(e => e.src===src && e.id===id && (src==='p' || e.cal===cal)); }
 
 /* ---------- vista OGGI ---------- */
 function renderToday(){
@@ -665,12 +678,14 @@ function renderCalendar(){
     const d = addDays(gs,i), ds = ymd(d), list = eventsOn(ds, evs);
     const cls = ['day', d.getMonth()!==first.getMonth()?'out':'', ds===todayS?'today':'', ds===S.selDay?'sel':''].filter(Boolean).join(' ');
     html += `<button class="${cls}" data-day="${ds}" aria-label="${esc(longDay(d))}, ${list.length} eventi"><span class="n">${d.getDate()}</span>`
-      + list.slice(0,3).map(e=>`<span class="chipev ${e.src==='g'?'g':''}">${esc(e.allDay?'':hm(e.start)+' ')}${esc(e.title)}</span>`).join('')
+      + list.slice(0,3).map(e=>`<span class="chipev ${e.src==='g'?'g':e.src==='m'?'m':''}">${esc(e.allDay?'':hm(e.start)+' ')}${esc(e.title)}</span>`).join('')
       + (list.length>3?`<span class="more">+${list.length-3}</span>`:'')
-      + `<span class="dots">${list.slice(0,4).map(e=>`<i class="${e.src==='g'?'g':''}"></i>`).join('')}</span></button>`;
+      + `<span class="dots">${list.slice(0,4).map(e=>`<i class="${e.src==='g'?'g':e.src==='m'?'m':''}"></i>`).join('')}</span></button>`;
   }
   $('calGrid').innerHTML = html;
-  $('calStatus').textContent = !gConnected() ? 'Google Calendar non collegato: vedi solo gli eventi del Planner.' : S.gErr ? gErrText(S.gErr) : S.gLoading ? 'Leggo Google Calendar…' : 'Google Calendar aggiornato. Le modifiche da altri dispositivi arrivano subito.';
+  const mm = mirrorDoc();
+  $('calStatus').textContent = (!gConnected() ? 'Google Calendar non collegato.' : S.gErr ? gErrText(S.gErr) : S.gLoading ? 'Leggo Google Calendar…' : 'Google Calendar aggiornato.')
+    + (mm ? ' Calendari del telefono aggiornati alle ' + hm(new Date(mm.at)) + '.' : ' I calendari del telefono compaiono quando apri Vetro sul telefono.');
   const sd = parseYmd(S.selDay); $('dayTitle').textContent = longDay(sd).replace(/^./, c=>c.toUpperCase());
   const dl = eventsOn(S.selDay, evs);
   $('dayList').innerHTML = dl.length ? dl.map(e=>evRow(e,false)).join('') : emptyBox('cal','Nessun evento in questo giorno.');
@@ -687,6 +702,7 @@ function openEv(ev, day){
   $('evDlgTitle').textContent = ev ? 'Modifica evento' : 'Nuovo evento';
   const cals = [];
   if(gConnected()) gCalsSel().forEach(c => cals.push({v:'g:'+c.id, l:'Google · '+c.name}));
+  ((mirrorDoc()||{}).calendars||[]).filter(c => c.writable && !isGoogleType(c.type)).forEach(c => cals.push({v:'m:'+c.id, l:'Telefono · '+c.name}));
   cals.push({v:'p', l:'Planner (solo qui)'});
   $('evCal').innerHTML = cals.map(c=>`<option value="${esc(c.v)}">${esc(c.l)}</option>`).join('');
   $('evCal').disabled = !!ev;
@@ -695,7 +711,7 @@ function openEv(ev, day){
   $('evAll').checked = ev ? ev.allDay : false;
   $('evStart').value = ev && !ev.allDay ? hm(ev.start) : '09:00'; $('evEnd').value = ev && !ev.allDay ? hm(ev.end) : '10:00';
   $('evWhere').value = ev ? ev.location : ''; $('evNotes').value = ev ? ev.notes : '';
-  if(ev) $('evCal').value = ev.src==='g' ? 'g:'+ev.cal : 'p';
+  if(ev) $('evCal').value = ev.src==='g' ? 'g:'+ev.cal : ev.src==='m' ? 'm:'+ev.cal : 'p';
   $('evDel').hidden = !ev; $('evDel').textContent = 'Elimina'; $('evMsg').textContent = ev && ev.recurring ? 'Evento ricorrente: le modifiche valgono solo per questa data.' : '';
   syncTimes(); $('evDlg').showModal(); $('evTitle').focus();
 }
@@ -712,6 +728,14 @@ $('evForm').addEventListener('submit', async e => {
   const target = $('evCal').value; const loc = $('evWhere').value.trim(), notes = $('evNotes').value.trim();
   $('evSave').disabled = true; $('evMsg').textContent = 'Salvataggio…';
   try{
+    if(target.startsWith('m:')){
+      if(editing && editing.recurring){ $('evMsg').textContent = 'Evento ricorrente: per scegliere se cambiare solo questa data o tutta la serie, modificalo dal telefono.'; return; }
+      const mins = t => { const [h,m] = t.split(':').map(Number); return h*60+m; };
+      await writeDoc('cmd-'+Date.now()+'-'+uid8(), {op: editing ? 'update' : 'create', calId: target.slice(2), eventId: editing ? editing.id : null,
+        title, date, startMin: allDay ? 0 : mins(st), endMin: allDay ? 0 : mins(en), allDay, location: loc, notes, at: Date.now()});
+      $('evDlg').close(); toast('Inviato al telefono: compare nel Calendario Samsung appena Vetro si aggiorna (subito se è aperto, altrimenti entro 15 minuti).');
+      return;
+    }
     if(target === 'p'){
       const items = clone(S.docs['ev-local']).items || [];
       const rec = {id: editing ? editing.id : uid8(), title, allDay, date, start: allDay ? null : start, end: allDay ? null : end, location:loc, notes};
@@ -737,6 +761,11 @@ $('evDel').onclick = async () => {
   if(!delArmed){ delArmed = true; $('evDel').textContent = 'Conferma eliminazione'; $('evMsg').textContent = editing.src==='g' ? 'L\'evento verrà eliminato anche da Google Calendar e dal Calendario Samsung.' : ''; return; }
   $('evDel').disabled = true;
   try{
+    if(editing.src === 'm'){
+      if(editing.recurring){ $('evMsg').textContent = 'Evento ricorrente: eliminalo dal telefono per scegliere tra questa data e tutta la serie.'; return; }
+      await writeDoc('cmd-'+Date.now()+'-'+uid8(), {op:'delete', calId: editing.cal, eventId: editing.id, at: Date.now()});
+      $('evDlg').close(); toast('Eliminazione inviata al telefono.'); return;
+    }
     if(editing.src === 'p'){ const items = (clone(S.docs['ev-local']).items||[]).filter(x=>x.id!==editing.id); await writeDoc('ev-local',{items}); }
     else { const input = {eventId: editing.id}; if(editing.cal !== 'primary') input.calendarId = editing.cal; await S.mcp.callTool('Google Calendar','delete_event', input); await bumpGoogle(); }
     $('evDlg').close(); toast('Evento eliminato.');

@@ -104,7 +104,7 @@ async function runTool(name, i = {}) {
       if (i.calendarId) return { events: (await gapi("GET", `/calendars/${cal}/events?${q}`)).items || [] };
       // "Principale": come in Google Calendar, tutti i calendari che hai attivi (spuntati)
       const cals = ((await gapi("GET", "/users/me/calendarList?maxResults=250")).items || []).filter(c => c.selected || c.primary);
-      const lists = await Promise.all(cals.map(c => gapi("GET", `/calendars/${encodeURIComponent(c.id)}/events?${q}`).then(r => r.items || []).catch(() => [])));
+      const lists = await Promise.all(cals.map(c => gapi("GET", `/calendars/${encodeURIComponent(c.id)}/events?${q}`).then(r => (r.items || []).map(e => ({ ...e, _calId: c.primary ? "primary" : c.id, _calName: c.summaryOverride || c.summary || "Google" }))).catch(() => [])));
       return { events: lists.flat() };
     }
     case "create_event": return gapi("POST", `/calendars/${cal}/events`, evBody(i));
