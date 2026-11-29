@@ -258,6 +258,16 @@ dialog::backdrop{background:var(--scrim);backdrop-filter:blur(4px)}
 .wo i{width:8px;height:8px;border-radius:50%;background:#F2B44C;flex:none}
 .wo-t{flex:1;display:grid;min-width:0}
 .wo-t b{font-weight:600}
+.kvs{display:grid;gap:6px}
+.kv.dim span{color:var(--faint)} .kv.dim b{font-weight:400;color:var(--muted,#A3ABBF)}
+#sumSeg button[aria-pressed="true"]{background:var(--accent);color:#0b0d14;border-color:transparent}
+#sumBody{display:grid;gap:16px}
+.dtab{width:100%;border-collapse:collapse;font-size:14px}
+.dtab th{color:var(--faint);font-weight:500;text-align:left;padding:4px 6px;font-size:12px}
+.dtab td{padding:7px 6px;border-top:1px solid var(--edge-dim)}
+.dtab tr[data-day]{cursor:pointer}
+.dtab tr[data-day]:hover td{background:rgba(255,255,255,.05)}
+.dtab tr.today td:first-child{color:var(--accent);font-weight:600}
 @media (max-width:640px){.rings{grid-template-columns:repeat(2,minmax(0,1fr))}.ring svg{width:76px;height:76px}}
 .view,.wrap{grid-template-columns:minmax(0,1fr)}
 header.bar{min-width:0}
@@ -271,6 +281,7 @@ header.bar{min-width:0}
     <div class="brand"><b>V</b><span>Vetro</span></div>
     <nav class="tabs" role="tablist" aria-label="Sezioni">
       <button role="tab" id="t-oggi" data-view="oggi" aria-selected="true">Oggi</button>
+      <button role="tab" id="t-riepilogo" data-view="riepilogo" aria-selected="false">Riepilogo</button>
       <button role="tab" id="t-calendario" data-view="calendario" aria-selected="false">Calendario</button>
       <button role="tab" id="t-economia" data-view="economia" aria-selected="false">Economia</button>
       <button role="tab" id="t-salute" data-view="salute" aria-selected="false">Salute</button>
@@ -302,6 +313,7 @@ header.bar{min-width:0}
       </div>
     </div>
     <div class="stats" id="todayStats"></div>
+    <div class="panel glass hl-card" id="todaySum" role="button" tabindex="0" aria-label="Apri il riepilogo"></div>
     <div class="row2">
       <div class="panel glass"><div class="ph"><h2>Agenda di oggi</h2><button class="btn small ghost" id="addEvToday">Nuovo evento</button></div><div class="list" id="todayAgenda"></div></div>
       <div class="panel glass"><div class="ph"><h2>Prossimi 7 giorni</h2></div><div class="list" id="weekAgenda"></div></div>
@@ -309,6 +321,20 @@ header.bar{min-width:0}
   </section>
 
   <!-- CALENDARIO -->
+  <!-- RIEPILOGO -->
+  <section class="view" id="v-riepilogo" hidden>
+    <div class="head">
+      <div><div class="eyebrow">Riepilogo</div><h1 id="sumTitle">Oggi</h1></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+        <div class="hl-range" id="sumSeg" style="margin:0"><button class="btn small ghost" data-w="0">Giorno</button><button class="btn small ghost" data-w="1">Settimana</button></div>
+        <button class="btn small ghost" id="sumPrev" aria-label="Periodo precedente">‹</button>
+        <button class="btn small ghost" id="sumToday">Oggi</button>
+        <button class="btn small ghost" id="sumNext" aria-label="Periodo successivo">›</button>
+      </div>
+    </div>
+    <div id="sumBody"></div>
+  </section>
+
   <section class="view" id="v-calendario" hidden>
     <div class="panel glass">
       <div class="ph cal-head">
@@ -405,6 +431,12 @@ header.bar{min-width:0}
         <p>Samsung Health non ha un accesso diretto per le pagine web. Puoi però esportare i dati dal telefono o dal tablet e caricarli qui:</p>
         <ol><li>Apri Samsung Health, poi il menu ⋮, poi Impostazioni.</li><li>Scegli Scarica dati personali e conferma.</li><li>Carica qui i file .csv della cartella Samsung Health, oppure lo .zip.</li></ol>
         <div><button class="btn" data-act="hlImport">Importa file di Samsung Health</button></div>
+      </article>
+      <article class="conn glass">
+        <div class="top"><span class="ic" data-i="clock"></span><div><h3>Spostamenti</h3><span id="mvStatus" class="pill dot wait">Nessun dato</span></div></div>
+        <p>Google non dà accesso automatico alla Cronologia di Maps: la esporti dal telefono e la carichi qui o nell'app.</p>
+        <ol><li>Sul telefono: Impostazioni, Posizione, Servizi di localizzazione, Cronologia.</li><li>Scegli Esporta dati della Cronologia e salva il file.</li><li>Caricalo qui. In alternativa, nell'app puoi far registrare a Vetro i tuoi spostamenti.</li></ol>
+        <div><button class="btn" data-act="mapsImport">Importa la Cronologia di Maps</button></div>
       </article>
       <article class="conn glass">
         <div class="top"><span class="ic" data-i="euro"></span><div><h3>Banca</h3><span id="bStatus" class="pill dot wait">Nessun estratto conto</span></div></div>
@@ -509,6 +541,7 @@ header.bar{min-width:0}
     <b>Scegli i file dell'esportazione</b>
     <span class="faint">Più file .csv insieme, oppure lo .zip</span>
   </label>
+  <input type="file" id="mapsFile" accept=".json,application/json" hidden>
   <input type="file" id="hiFile" accept=".csv,.zip,text/csv,application/zip" multiple hidden>
   <div id="hiState" class="muted" style="font-size:13px">Vengono letti passi, sonno, battito e peso. Gli altri file vengono ignorati.</div>
   <div class="actions"><button type="button" class="btn ghost" id="hiClose">Chiudi</button></div>
@@ -1516,12 +1549,157 @@ $('wipeYes').onclick = async () => {
   $('wipeYes').disabled = false; $('wipeConfirm').hidden = true; $('wipeBtn').hidden = false;
 };
 document.addEventListener('click', e => {
-  const a = e.target.closest('[data-act]'); if(a){ if(a.dataset.act==='import') openImport(); if(a.dataset.act==='hlImport') openHi(); }
+  const a = e.target.closest('[data-act]'); if(a){ if(a.dataset.act==='import') openImport(); if(a.dataset.act==='hlImport') openHi(); if(a.dataset.act==='mapsImport') $('mapsFile').click(); }
   const g = e.target.closest('[data-go]'); if(g) go(g.dataset.go);
 });
 
+/* ---------- SPOSTAMENTI (Cronologia di Google Maps) ---------- */
+function moveDays(){ const out = {}; Object.keys(S.docs).filter(k=>k.startsWith('mv-')).forEach(k => Object.assign(out, S.docs[k].days || {})); return out; }
+function tlMode(t){
+  const s = String(t||'').toUpperCase().replace(/ /g,'_');
+  if(/WALK|FOOT|RUN|HIK/.test(s)) return 'A piedi';
+  if(/CYCL|BIK/.test(s)) return 'Bici';
+  if(/BUS|TRAM/.test(s)) return 'Bus';
+  if(/TRAIN|SUBWAY|RAIL|METRO/.test(s)) return 'Treno';
+  if(/FLY|PLANE/.test(s)) return 'Aereo';
+  if(/FERRY|BOAT|SAIL/.test(s)) return 'Nave';
+  if(/VEHICLE|DRIV|CAR|TAXI|MOTOR/.test(s)) return 'Auto';
+  return 'Altro';
+}
+function tlLatLng(s){ const n = String(s||'').match(/-?\d+(?:\.\d+)?/g); return n && n.length >= 2 ? [Number(n[0]), Number(n[1])] : null; }
+function tlSem(t){ const s = String(t||'').toUpperCase().replace(/^TYPE_/,''); return (s==='HOME'||s==='INFERRED_HOME') ? 'Casa' : (s==='WORK'||s==='INFERRED_WORK') ? 'Lavoro' : null; }
+function meters(a, b){ const R=6371000, r=x=>x*Math.PI/180; const dl=r(b[0]-a[0]), dg=r(b[1]-a[1]); const h=Math.sin(dl/2)**2+Math.cos(r(a[0]))*Math.cos(r(b[0]))*Math.sin(dg/2)**2; return 2*R*Math.asin(Math.sqrt(h)); }
+/** Legge l'export della Cronologia: telefono Android (semanticSegments), vecchio Takeout (timelineObjects), iPhone (array). */
+function parseTimeline(text){
+  const visits = [], trips = []; const data = JSON.parse(text);
+  const day = d => ymd(d); const mins = (a,b) => (b-a)/60000;
+  const act = (s, km, type) => trips.push({day: day(s), km, mode: tlMode(type)});
+  if(Array.isArray(data)){
+    data.forEach(o => { const s = new Date(o.startTime), e = new Date(o.endTime || o.startTime); if(isNaN(s)) return;
+      const c = o.visit && o.visit.topCandidate; if(c){ const ll = tlLatLng(c.placeLocation); if(ll) visits.push({day:day(s), min:mins(s,e), ll, name:tlSem(c.semanticType)}); }
+      if(o.activity){ const a1 = tlLatLng(o.activity.start), b1 = tlLatLng(o.activity.end); const km = o.activity.distanceMeters != null ? Number(o.activity.distanceMeters)/1000 : (a1&&b1 ? meters(a1,b1)/1000 : 0); act(s, km, o.activity.topCandidate && o.activity.topCandidate.type); }
+    });
+  }
+  (data.semanticSegments || []).forEach(o => { const s = new Date(o.startTime), e = new Date(o.endTime || o.startTime); if(isNaN(s)) return;
+    const c = o.visit && o.visit.topCandidate; if(c){ const ll = tlLatLng(c.placeLocation && c.placeLocation.latLng); if(ll) visits.push({day:day(s), min:mins(s,e), ll, name:tlSem(c.semanticType)}); }
+    if(o.activity){ const a = o.activity; const a1 = tlLatLng(a.start && a.start.latLng), b1 = tlLatLng(a.end && a.end.latLng);
+      const km = a.distanceMeters != null ? Number(a.distanceMeters)/1000 : (a1&&b1 ? meters(a1,b1)/1000 : 0); act(s, km, a.topCandidate && a.topCandidate.type); }
+  });
+  (data.timelineObjects || []).forEach(o => {
+    const v = o.placeVisit; if(v && v.duration && v.location){ const s = new Date(v.duration.startTimestamp), e = new Date(v.duration.endTimestamp || v.duration.startTimestamp);
+      const L = v.location; if(!isNaN(s) && L.latitudeE7 != null) visits.push({day:day(s), min:mins(s,e), ll:[L.latitudeE7/1e7, L.longitudeE7/1e7], name: L.name || tlSem(L.semanticType)}); }
+    const a = o.activitySegment; if(a && a.duration){ const s = new Date(a.duration.startTimestamp); if(!isNaN(s)) act(s, (Number(a.distance)||0)/1000, a.activityType); }
+  });
+  return {visits, trips};
+}
+function mergePlaces(list, max=12){
+  const by = {}; list.forEach(p => { const k = p.name; if(!by[k]) by[k] = {...p, min:0}; by[k].min += p.min; });
+  return Object.values(by).sort((a,b)=>b.min-a.min).slice(0,max);
+}
+async function importTimeline(text){
+  const r = parseTimeline(text);
+  // nomi dei luoghi: quelli che il telefono ha già trovato per le stesse coordinate, altrimenti le coordinate
+  const known = {}; Object.values(moveDays()).forEach(d => (d.places||[]).forEach(p => { if(!/^Luogo /.test(p.name)) known[p.lat.toFixed(3)+','+p.lng.toFixed(3)] = p.name; }));
+  const nameOf = ll => known[ll[0].toFixed(3)+','+ll[1].toFixed(3)] || `Luogo ${ll[0].toFixed(4)}, ${ll[1].toFixed(4)}`;
+  const days = {};
+  r.trips.forEach(t => { const d = days[t.day] = days[t.day] || {km:0, modes:{}, places:[], src:'google'}; d.km += t.km; d.modes[t.mode] = (d.modes[t.mode]||0) + t.km; });
+  r.visits.filter(v => v.min >= 5).forEach(v => { const d = days[v.day] = days[v.day] || {km:0, modes:{}, places:[], src:'google'}; d.places.push({name: v.name || nameOf(v.ll), min: Math.round(v.min), lat: v.ll[0], lng: v.ll[1]}); });
+  Object.values(days).forEach(d => { d.km = Math.round(d.km*10)/10; Object.keys(d.modes).forEach(k => { d.modes[k] = Math.round(d.modes[k]*10)/10; if(!d.modes[k]) delete d.modes[k]; }); d.places = mergePlaces(d.places); });
+  const byM = {}; Object.entries(days).forEach(([k,v]) => { (byM[k.slice(0,7)] = byM[k.slice(0,7)] || {})[k] = v; });
+  for(const m of Object.keys(byM).sort()){ const cur = clone(S.docs['mv-'+m]).days || {}; await writeDoc('mv-'+m, {days: {...cur, ...byM[m]}}); }
+  return Object.keys(days).length;
+}
+$('mapsFile').addEventListener('change', async e => {
+  const f = e.target.files && e.target.files[0]; e.target.value = ''; if(!f) return;
+  try{ const n = await importTimeline(await f.text()); toast(n ? `Cronologia di Maps importata: ${n} giorni` : 'Nel file non ho trovato spostamenti. È l\'export della Cronologia di Google Maps?'); }
+  catch{ toast('File non riconosciuto: serve il JSON esportato dalla Cronologia di Google Maps'); }
+});
+
+/* ---------- RIEPILOGO ---------- */
+function stressScale(){ const all = healthDays().map(d=>d.hrv).filter(x=>x!=null).sort((a,b)=>a-b); const base = all.length ? all[Math.floor(all.length/2)] : null;
+  return v => (v==null || !base) ? null : Math.min(100, Math.max(0, 50 - (v/base - 1)*100)); }
+const stressWord = x => x==null ? '—' : x<35 ? 'basso' : x<65 ? 'medio' : 'alto';
+const durFmt = m => m < 60 ? `${Math.round(m)} min` : `${Math.floor(m/60)} h ${pad(Math.round(m%60))}`;
+const sleepFmt = m => `${Math.floor(m/60)} h ${pad(Math.round(m%60))}`;
+function summarize(from, n){
+  const dates = Array.from({length:n}, (_,i) => ymd(addDays(from, i)));
+  const evs = allEvents(); const ev = []; const seen = new Set();
+  dates.forEach(d => eventsOn(d, evs).forEach(e => { const k = e.src+e.cal+e.id+(+e.start); if(!seen.has(k)){ seen.add(k); ev.push(e); } }));
+  const tx = txAll().filter(t => t.date >= dates[0] && t.date <= dates[dates.length-1]);
+  const out = -tx.filter(t=>t.amount<0).reduce((a,t)=>a+t.amount,0), inc = tx.filter(t=>t.amount>0).reduce((a,t)=>a+t.amount,0);
+  const cats = {}; tx.filter(t=>t.amount<0).forEach(t => cats[t.cat] = (cats[t.cat]||0) - t.amount); const topCat = Object.entries(cats).sort((a,b)=>b[1]-a[1])[0] || null;
+  const hd = Object.fromEntries(healthDays().map(d=>[d.date,d])); const hs = dates.map(d=>hd[d]).filter(Boolean);
+  const avg = f => { const v = hs.map(f).filter(x=>x!=null); return v.length ? v.reduce((a,b)=>a+b,0)/v.length : null; };
+  const sum = f => { const v = hs.map(f).filter(x=>x!=null); return v.length ? v.reduce((a,b)=>a+b,0) : null; };
+  const st = stressScale(); const sv = hs.map(d=>st(d.hrv)).filter(x=>x!=null);
+  const mvAll = moveDays(); const mv = dates.map(d=>mvAll[d]).filter(Boolean);
+  const modes = {}; mv.forEach(d => Object.entries(d.modes||{}).forEach(([k,v]) => modes[k] = (modes[k]||0) + v));
+  return {dates, ev, tx, out, inc, topCat, steps: sum(d=>d.steps), stepsAvg: avg(d=>d.steps), sleepAvg: avg(d=>d.sleep), active: sum(d=>d.active),
+    exMin: hs.reduce((a,d)=>a+(d.exMin||0),0), exNames: [...new Set(hs.flatMap(d => d.exNames ? d.exNames.split(', ') : []))],
+    stressAvg: sv.length ? sv.reduce((a,b)=>a+b,0)/sv.length : null, hrAvg: avg(d=>d.hr), waterAvg: avg(d=>d.water),
+    km: Math.round(mv.reduce((a,d)=>a+(d.km||0),0)*10)/10, modes: Object.entries(modes).sort((a,b)=>b[1]-a[1]), places: mergePlaces(mv.flatMap(d=>d.places||[]), 8), moveDays: mv.length};
+}
+const kvr = (k, v, dim) => `<div class="kv${dim?' dim':''}"><span>${esc(k)}</span><b>${esc(v)}</b></div>`;
+const km1 = v => v.toLocaleString('it-IT',{maximumFractionDigits:1}) + ' km';
+function renderSummary(){
+  const today = new Date(); today.setHours(0,0,0,0);
+  const week = !!S.sumWeek; const a = S.sumAnchor ? parseYmd(S.sumAnchor) : today;
+  const from = week ? addDays(a, -((a.getDay()+6)%7)) : a; const n = week ? 7 : 1; const to = addDays(from, n-1);
+  const s = summarize(from, n), p = summarize(addDays(from, -n), n);
+  const fmtD = d => d.toLocaleDateString('it-IT',{day:'numeric',month:'short'});
+  $('sumTitle').textContent = week ? `Settimana ${fmtD(from)} – ${fmtD(to)}` : (+a === +today ? 'Oggi' : longDay(a));
+  document.querySelectorAll('#sumSeg button').forEach(b => b.setAttribute('aria-pressed', String((b.dataset.w==='1') === week)));
+  $('sumNext').disabled = to >= today;
+  const stats = [
+    {t:'Eventi', v: s.ev.length ? String(s.ev.length) : '—', s: week ? 'nella settimana' : 'in agenda', i:'cal', g:'var(--blob1)'},
+    {t:'Spese', v: s.out > 0 ? eur(s.out) : '—', s: s.inc > 0 ? 'entrate ' + eur(s.inc) : 'nessuna entrata', i:'wallet', g:'var(--blob2)'},
+    {t: week ? 'Passi al giorno' : 'Passi', v: (week ? s.stepsAvg : s.steps) != null ? intf(week ? s.stepsAvg : s.steps) : '—', s: s.stressAvg != null ? 'stress ' + stressWord(s.stressAvg) : 'dati di salute', i:'steps', g:'var(--blob3)'},
+    {t:'Spostamenti', v: s.moveDays ? km1(s.km) : '—', s: s.places.length ? s.places.length + ' luoghi' : 'nessun dato', i:'clock', g:'var(--accent)'}
+  ].map(statCard).join('');
+  const pct = (x,y) => (x!=null && y!=null && y>0) ? Math.round((x-y)/y*100) : null; const f = v => v==null ? '—' : (v>=0?'+':'')+v+'%';
+  const compare = week ? `<div class="panel glass"><div class="ph"><h2>Rispetto alla settimana prima</h2></div><div class="kvs">${
+    kvr('Passi al giorno', f(pct(s.stepsAvg, p.stepsAvg))) + kvr('Sonno medio', f(pct(s.sleepAvg, p.sleepAvg))) + kvr('Spese', f(pct(s.out||null, p.out||null)))
+    + kvr('Km percorsi', f(pct(s.moveDays ? s.km : null, p.moveDays ? p.km : null))) + kvr('Eventi', `${s.ev.length} contro ${p.ev.length}`)
+    + (s.stressAvg!=null && p.stressAvg!=null ? kvr('Stress', ((s.stressAvg-p.stressAvg)>=0?'+':'') + Math.round(s.stressAvg-p.stressAvg) + ' punti') : '')}</div></div>` : '';
+  const agenda = `<div class="panel glass"><div class="ph"><h2>${week ? 'Agenda della settimana' : 'Agenda'}</h2></div><div class="list">${s.ev.length ? s.ev.slice(0,10).map(e=>evRow(e, week)).join('') + (s.ev.length > 10 ? `<p class="muted" style="margin:0">e altri ${s.ev.length-10} eventi</p>` : '') : '<p class="muted" style="margin:0">Nessun evento.</p>'}</div></div>`;
+  const money = `<div class="panel glass"><div class="ph"><h2>Soldi</h2></div><div class="kvs">${s.tx.length ? kvr('Uscite', eur(s.out)) + kvr('Entrate', eur(s.inc)) + kvr('Differenza', (s.inc-s.out>=0?'+':'') + eur(s.inc-s.out))
+    + (s.topCat ? kvr('Voce principale', `${s.topCat[0]} · ${eur(s.topCat[1])}`) : '')
+    + s.tx.filter(t=>t.amount<0).sort((x,y)=>x.amount-y.amount).slice(0,3).map(t => kvr(String(t.desc).slice(0,32), eur(t.amount) + (week ? ' · ' + shortDay(parseYmd(t.date)) : ''), true)).join('')
+    : '<p class="muted" style="margin:0">Nessun movimento in questo periodo.</p>'}</div></div>`;
+  const health = `<div class="panel glass"><div class="ph"><h2>Salute</h2></div><div class="kvs">${(s.steps==null && s.sleepAvg==null && s.hrAvg==null) ? '<p class="muted" style="margin:0">Nessun dato di salute in questo periodo.</p>' :
+    (s.steps!=null ? kvr('Passi', week ? `${intf(s.steps)} · ${intf(s.stepsAvg)} al giorno` : intf(s.steps)) : '') + (s.sleepAvg!=null ? kvr(week ? 'Sonno medio' : 'Sonno', sleepFmt(s.sleepAvg)) : '')
+    + (s.active!=null ? kvr('Calorie attive', Math.round(s.active) + ' kcal') : '') + (s.exMin > 0 ? kvr('Allenamenti', `${Math.round(s.exMin)} min · ${s.exNames.join(', ')}`) : '')
+    + (s.hrAvg!=null ? kvr('Battito a riposo', Math.round(s.hrAvg) + ' bpm') : '') + (s.stressAvg!=null ? kvr('Stress', `${Math.round(s.stressAvg)}/100 · ${stressWord(s.stressAvg)}`) : '')
+    + (s.waterAvg!=null ? kvr('Acqua', s.waterAvg.toLocaleString('it-IT',{maximumFractionDigits:1}) + ' L' + (week ? ' al giorno' : '')) : '')}</div></div>`;
+  const moves = `<div class="panel glass"><div class="ph"><h2>Spostamenti</h2><button class="btn small ghost" data-act="mapsImport">Importa da Maps</button></div><div class="kvs">${!s.moveDays ? '<p class="muted" style="margin:0">Nessuno spostamento registrato. Importa la Cronologia di Google Maps, oppure attiva la registrazione nell\'app sul telefono.</p>' :
+    kvr('Distanza', km1(s.km)) + s.modes.map(([m,k]) => kvr(m, km1(k), true)).join('')
+    + (s.places.length ? '<div style="font-weight:600;font-size:13px;margin-top:6px">Dove sei stato</div>' + s.places.map(pl => `<div class="wo"><i style="background:var(--accent)"></i><div class="wo-t"><b>${esc(pl.name)}</b></div><span class="mono">${esc(durFmt(pl.min))}</span></div>`).join('') : '')}</div></div>`;
+  let byDay = '';
+  if(week){
+    const hd = Object.fromEntries(healthDays().map(d=>[d.date,d])); const mvAll = moveDays(); const tx = txAll(); const evs = allEvents(); const tS = ymd(today);
+    byDay = `<div class="panel glass"><div class="ph"><h2>Giorno per giorno</h2><span class="mono">tocca un giorno</span></div><table class="dtab"><thead><tr><th></th><th>Passi</th><th>Km</th><th>Spese</th><th>Eventi</th></tr></thead><tbody>${
+      s.dates.map(d => { const out = -tx.filter(t=>t.date===d && t.amount<0).reduce((a,t)=>a+t.amount,0); const ne = eventsOn(d, evs).length;
+        return `<tr data-day="${d}" class="${d===tS?'today':''}"><td>${esc(shortDay(parseYmd(d)))}</td><td>${hd[d] && hd[d].steps!=null ? intf(hd[d].steps) : '—'}</td><td>${mvAll[d] ? mvAll[d].km.toLocaleString('it-IT',{maximumFractionDigits:1}) : '—'}</td><td>${out>0 ? esc(eur0(out)) : '—'}</td><td>${ne || '—'}</td></tr>`; }).join('')}</tbody></table></div>`;
+  }
+  $('sumBody').innerHTML = `<div class="stats">${stats}</div>${compare}<div class="row-eq">${agenda}${money}</div><div class="row-eq">${health}${moves}</div>${byDay}`;
+}
+function renderTodaySum(){
+  const t = new Date(); t.setHours(0,0,0,0); const s = summarize(t, 1);
+  $('todaySum').innerHTML = `<div class="ph"><h2>Riepilogo di oggi</h2><span class="tog">Settimana ›</span></div><div class="kvs">${
+    kvr('Agenda', s.ev.length ? s.ev.length + ' eventi' : 'nessun evento') + kvr('Spese', s.out > 0 ? eur(s.out) : 'nessuna') + kvr('Passi', s.steps!=null ? intf(s.steps) : '—')
+    + (s.sleepAvg!=null ? kvr('Sonno', sleepFmt(s.sleepAvg)) : '') + (s.stressAvg!=null ? kvr('Stress', `${Math.round(s.stressAvg)}/100 · ${stressWord(s.stressAvg)}`) : '')
+    + kvr('Spostamenti', s.moveDays ? km1(s.km) + (s.places[0] ? ' · ' + s.places[0].name : '') : '—')}</div>`;
+}
+$('todaySum').onclick = () => { S.sumWeek = true; S.sumAnchor = null; go('riepilogo'); };
+$('todaySum').onkeydown = e => { if(e.key==='Enter'||e.key===' '){ e.preventDefault(); $('todaySum').click(); } };
+$('sumSeg').addEventListener('click', e => { const b = e.target.closest('button[data-w]'); if(!b) return; S.sumWeek = b.dataset.w === '1'; renderSummary(); });
+$('sumPrev').onclick = () => { const a = S.sumAnchor ? parseYmd(S.sumAnchor) : new Date(); S.sumAnchor = ymd(addDays(a, S.sumWeek ? -7 : -1)); renderSummary(); };
+$('sumNext').onclick = () => { const a = S.sumAnchor ? parseYmd(S.sumAnchor) : new Date(); S.sumAnchor = ymd(addDays(a, S.sumWeek ? 7 : 1)); renderSummary(); };
+$('sumToday').onclick = () => { S.sumAnchor = null; renderSummary(); };
+$('sumBody').addEventListener('click', e => { const r = e.target.closest('tr[data-day]'); if(r){ S.sumWeek = false; S.sumAnchor = r.dataset.day; renderSummary(); } });
+
 /* ---------- navigazione ---------- */
-const VIEWS = ['oggi','calendario','economia','salute','collegamenti'];
+const VIEWS = ['oggi','riepilogo','calendario','economia','salute','collegamenti'];
 function show(v){
   if(!VIEWS.includes(v)) v = 'oggi';
   VIEWS.forEach(x => { $('v-'+x).hidden = x !== v; $('t-'+x).setAttribute('aria-selected', x===v); });
@@ -1530,8 +1708,9 @@ function show(v){
 function go(v){ if(location.hash.slice(1) === v) show(v); else location.hash = v; }
 document.querySelectorAll('nav.tabs button').forEach(b => b.addEventListener('click', () => go(b.dataset.view)));
 addEventListener('hashchange', () => show(location.hash.slice(1)));
-function renderCalendarish(){ renderToday(); renderCalendar(); renderConns(); }
-function renderAll(){ renderToday(); renderCalendar(); renderEconomy(); renderHealth(); renderConns(); }
+function renderCalendarish(){ renderToday(); renderTodaySum(); renderSummary(); renderCalendar(); renderConns(); }
+function renderAll(){ renderToday(); renderTodaySum(); renderSummary(); renderCalendar(); renderEconomy(); renderHealth(); renderConns(); renderMvStatus(); }
+function renderMvStatus(){ const n = Object.keys(moveDays()).length; const el = $('mvStatus'); if(el){ el.className = 'pill dot ' + (n ? 'ok' : 'wait'); el.textContent = n ? `${n} giorni` : 'Nessun dato'; } }
 $('themeBtn').onclick = () => { const r=document.documentElement; const cur = r.dataset.theme || (matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'); r.dataset.theme = cur==='dark'?'light':'dark'; store.set('pv-theme', r.dataset.theme); };
 { const v = store.get('pv-calview'); if(v==='mese'||v==='sett'||v==='tre') S.calView = v; }
 const savedTheme = store.get('pv-theme'); if(savedTheme) document.documentElement.dataset.theme = savedTheme;
