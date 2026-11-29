@@ -194,6 +194,7 @@ h3{font-size:14px;font-weight:600;margin:0}
 .cat .nm{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .track{grid-column:1/-1;height:7px;border-radius:99px;background:var(--edge-dim);overflow:hidden}
 .track i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--accent),var(--blob3))}
+.cdot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px;vertical-align:middle}
 /* tabella */
 .tbl{overflow-x:auto}
 table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
@@ -904,7 +905,8 @@ function renderEconomy(){
   // categorie
   const byCat = {}; tx.filter(t=>t.amount<0).forEach(t => byCat[t.cat||'Altro'] = (byCat[t.cat||'Altro']||0) - t.amount);
   const cats = Object.entries(byCat).sort((a,b)=>b[1]-a[1]); const maxC = cats.length ? cats[0][1] : 1;
-  $('finCats').innerHTML = cats.length ? cats.map(([c,v])=>`<div class="cat"><span class="nm">${esc(c)}</span><span class="amt">${eur(v)}</span><div class="track"><i style="width:${(v/maxC*100).toFixed(1)}%"></i></div></div>`).join('') : emptyBox('euro','Le categorie compaiono quando ci sono uscite in questo mese.');
+  const totC = cats.reduce((a,[,v])=>a+v,0);
+  $('finCats').innerHTML = cats.length ? donut(cats, totC) + cats.map(([c,v])=>`<div class="cat"><span class="nm"><i class="cdot" style="background:${catColor(c)}"></i>${esc(c)} <span class="faint">${Math.round(v/totC*100)}%</span></span><span class="amt">${eur(v)}</span><div class="track"><i style="width:${(v/maxC*100).toFixed(1)}%;background:${catColor(c)}"></i></div></div>`).join('') : emptyBox('euro','Le categorie compaiono quando ci sono uscite in questo mese.');
   // analisi salvata
   const an = S.docs['an-'+S.finMonth];
   if(an && an.text && !analysisRunning) $('analysis').innerHTML = `<div class="answer">${esc(an.text)}</div><p class="mono" style="margin:10px 0 0">Analisi del ${esc(new Date(an.at).toLocaleString('it-IT'))}</p>`;
@@ -927,6 +929,13 @@ function barChart(vals){
     g += `<rect x="${x+w+3}" y="${y(v.out)}" width="${w}" height="${y(0)-y(v.out)}" rx="4" fill="var(--accent)"><title>Uscite ${esc(eur(v.out))}</title></rect>`;
     const [yy,mm] = v.m.split('-').map(Number); g += `<text x="${L+i*bw+bw/2}" y="${H-8}" text-anchor="middle">${esc(new Date(yy,mm-1,1).toLocaleDateString('it-IT',{month:'short'}))}</text>`; });
   return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Entrate e uscite degli ultimi 6 mesi">${g}</svg>`;
+}
+const CAT_COLORS = ['#8DA2FF','#3FD6A0','#F2B44C','#FF7B8C','#B79CFF','#5AC8FA','#FF9F6B','#9BE15D','#E88BD6','#7FD1C7','#C9B37E','#FFD166','#6C8CFF'];
+function catColor(c){ if(c==='Altro') return '#8A93A8'; const i = CATS.indexOf(c); let h = i; if(h<0){ h = 0; for(const ch of c) h = (h*31 + ch.charCodeAt(0)) >>> 0; } return CAT_COLORS[h % CAT_COLORS.length]; }
+function donut(entries, total){
+  const r = 54, C = 2*Math.PI*r; let off = 0;
+  const arcs = entries.map(([c,v]) => { const len = v/total*C; const a = `<circle r="${r}" cx="70" cy="70" fill="none" stroke="${catColor(c)}" stroke-width="22" stroke-dasharray="${Math.max(len-1.5,0.5)} ${C}" stroke-dashoffset="${-off}" transform="rotate(-90 70 70)"><title>${esc(c)}: ${esc(eur(v))}</title></circle>`; off += len; return a; }).join('');
+  return `<div style="display:flex;justify-content:center;margin-bottom:6px"><svg viewBox="0 0 140 140" width="180" height="180" role="img" aria-label="Uscite per categoria"><circle r="${r}" cx="70" cy="70" fill="none" stroke="var(--edge-dim)" stroke-width="22"/>${arcs}<text x="70" y="68" text-anchor="middle" style="fill:var(--fg);font:600 15px var(--f-display)">${esc(eur0(total))}</text><text x="70" y="86" text-anchor="middle" style="fill:var(--faint);font:11px var(--f-body)">uscite</text></svg></div>`;
 }
 function niceMax(v){ const p=Math.pow(10,Math.floor(Math.log10(v))); const m=v/p; return (m<=1?1:m<=2?2:m<=2.5?2.5:m<=5?5:10)*p; }
 $('monthSel').onchange = e => { S.finMonth = e.target.value; renderEconomy(); };
@@ -1043,23 +1052,34 @@ async function handleStatement(file){
 }
 
 async function csvLocal(file){
-  if(!/\.(csv|txt)$/i.test(file.name)){ impState('<p class="muted">Sul PC per ora si importa solo il CSV: esportalo dall\'home banking.</p>'); return; }
-  const text = (await file.text()).replace(/^﻿/,'');
+  const isX = /\.(xlsx|xls)$/i.test(file.name);
+  if(!isX && !/\.(csv|txt)$/i.test(file.name)){ impState('<p class="muted">Carica l\'estratto conto in Excel o CSV.</p>'); return; }
+  let raw; try { raw = isX ? await fileText(file) : await file.text(); } catch { impState('<p class="muted">Non riesco ad aprire questo file.</p>'); return; }
+  const text = raw.replace(/^﻿/,'');
   const lines = text.split(/\r?\n/).filter(l=>l.trim());
   const sep = [';','\t',','].map(s=>[s, lines.slice(0,15).join('').split(s).length]).sort((a,b)=>b[1]-a[1])[0][0];
   const split = l => { const o=[]; let c='', q=false; for(let i=0;i<l.length;i++){ const ch=l[i]; if(q&&ch==='"'&&l[i+1]==='"'){c+='"';i++;} else if(ch==='"') q=!q; else if(ch===sep&&!q){o.push(c);c='';} else c+=ch; } o.push(c); return o; };
   const rows = lines.map(split);
   const hi = rows.findIndex(r => { const j=r.join(' ').toLowerCase(); return j.includes('data') && /importo|dare|avere|uscite|entrate|addebit|accredit|amount/.test(j); });
   if(hi<0){ impState('<p class="muted">Non trovo le colonne Data e Importo nel CSV.</p>'); return; }
-  const h = rows[hi].map(c=>c.trim().toLowerCase()); const col = (...k) => h.findIndex(c=>k.some(x=>c.includes(x)));
-  const cD = col('data'), cDesc = col('descrizione','causale','operazione','dettagli','description'), cA = col('importo','amount'), cO = col('dare','uscite','addebit'), cI = col('avere','entrate','accredit');
+  const h = rows[hi].map(c=>c.trim().toLowerCase());
+  const col = (...k) => { for(const x of k){ const i = h.findIndex(c=>c.includes(x) && !c.startsWith('data')); if(i>=0) return i; } return -1; };
+  const cD = Math.max(0, h.findIndex(c=>c.startsWith('data') && !c.includes('valuta'))), cDesc = col('descrizione','causale','operazione','dettagli','description'), cA = col('importo','amount'), cO = col('dare','uscite','addebit'), cI = col('avere','entrate','accredit');
   const num = s => { if(s==null) return null; let t=String(s).replace(/[€\s ]|EUR/g,''); if(!t) return null; const neg=/^-|^\(.*\)$/.test(t); t=t.replace(/[-+()]/g,''); t = t.lastIndexOf(',')>t.lastIndexOf('.') ? t.replace(/\./g,'').replace(',','.') : t.replace(/,/g,''); const v=parseFloat(t); return isNaN(v)?null:(neg?-v:v); };
-  const date = s => { const t=String(s||'').trim(); let m=t.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2,4})/); if(m){ const y=m[3].length===2?'20'+m[3]:m[3]; return `${y}-${pad(m[2])}-${pad(m[1])}`; } m=t.match(/^(\d{4})-(\d{2})-(\d{2})/); return m?m[0]:null; };
+  const date = s => { const t=String(s||'').trim(); let m=t.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2,4})/); if(m){ const y=m[3].length===2?'20'+m[3]:m[3]; return `${y}-${pad(m[2])}-${pad(m[1])}`; } m=t.match(/^(\d{4})-(\d{2})-(\d{2})/); if(m) return m[0];
+    m=t.match(/(\d{1,2})\s+([a-zà-ù]+)\.?\s+(\d{4})/i); if(m){ const i=['gen','feb','mar','apr','mag','giu','lug','ago','set','ott','nov','dic'].findIndex(x=>m[2].toLowerCase().startsWith(x)); if(i>=0) return `${m[3]}-${pad(i+1)}-${pad(m[1])}`; }
+    return null; };
+  const RULES = [['Tasse e commissioni',['comm.','commission','canone','imposta','bollo','f24','interessi']],['Abbonamenti',['netflix','spotify','prime video','amazon prime','disney','dazn','apple.com','google','icloud','microsoft','youtube','glovo prime']],
+    ['Ristoranti e bar',['ristor','pizzer','bar ','caffe','caffè','coffee','cafe','mcdonald','deliveroo','glovo','just eat','sushi','trattoria','osteria','gelater','pasticc','cimas']],['Spesa',['esselunga','conad','coop','lidl','eurospin','carrefour','pam ','despar','aldi','supermerc','penny','md ','sapori e']],
+    ['Casa e bollette',['enel','hera','iren','a2a','edison','tim ','telecom','vodafone','iliad','wind','fastweb','affitto','condomin','gas ','italian gas']],['Trasporti e auto',['eni ','q8','ip ','tamoil','esso','carburant','autostrad','telepass','trenitalia','italo ','parcheg','uber','taxi','assicuraz','tper']],
+    ['Salute',['farmacia','medic','ospedal','dentist','ottica']],['Istruzione',['universit','unipr','libr','corso','eliograf','copister']],['Shopping',['amazon','zalando','decathlon','ikea','mediaworld','zara','paypal','tabacc']],['Trasferimenti',['bonifico','giroconto','satispay','ricarica','prelievo','postepay']]];
+  const esc_re = k => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const guess = (d, a) => { if(a>0) return 'Stipendio e entrate'; const x = ' '+d.toLowerCase().replace(/\*/g,' ')+' '; for(const [c,ks] of RULES) if(ks.some(k => new RegExp('(^|[^a-z0-9])'+esc_re(k)).test(x))) return c; return 'Altro'; };
   const out = [];
   rows.slice(hi+1).forEach(r => {
     const d = date(r[cD]); let a = cA>=0 ? num(r[cA]) : (()=>{ const i=num(r[cI]), o=num(r[cO]); return i?Math.abs(i):(o?-Math.abs(o):null); })();
     const desc = (cDesc>=0 ? r[cDesc] : '').trim().replace(/\s+/g,' ').slice(0,120);
-    if(d && a && desc) out.push({date:d, desc, amount:Math.round(a*100)/100, cat: a>0 ? 'Stipendio e entrate' : 'Altro'});
+    if(d && a && desc) out.push({date:d, desc, amount:Math.round(a*100)/100, cat: guess(desc, a)});
   });
   if(!out.length){ impState('<p class="muted">Non ho trovato movimenti in questo CSV.</p>'); return; }
   const key = t => t.date+'|'+t.amount.toFixed(2)+'|'+t.desc.toLowerCase().slice(0,30);
