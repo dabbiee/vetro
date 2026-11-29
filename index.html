@@ -587,9 +587,24 @@ async function boot(){
     if(sy) lastSyncSeen = sy.gcal;
     ensureWatches();
     renderAll();
+    if(!snap.metadata.fromCache && !snap.metadata.hasPendingWrites) cleanBrokenDuplicates();
   }, err => { clearTimeout(timer); setSync('off', err && err.code === 'revoked' ? 'Accesso revocato' : 'Sincronizzazione interrotta'); });
   claude.use('mcp').then(m => { S.mcp = m; ensureWatches(); renderAll(); });
   claude.use('sample').then(s => { S.sample = s; });
+}
+// Pulizia una tantum: righe importate dalle versioni vecchie con la data al posto della descrizione,
+// cancellate solo se esiste già lo stesso movimento corretto (stessa data e stesso importo).
+const cleanedDocs = new Set();
+const isBrokenTx = t => t.src === 'import' && /^\s*(\d{1,2}\s+[a-zà-ù]+\.?\s+\d{4}|\d{1,2}[\/.-]\d{1,2}[\/.-]\d{2,4}|\d{4}-\d{2}-\d{2})\s*$/i.test(String(t.desc||''));
+function cleanBrokenDuplicates(){
+  if(!S.db) return;
+  Object.keys(S.docs).filter(k => k.startsWith('tx-') && !cleanedDocs.has(k)).forEach(k => {
+    const items = S.docs[k].items || [];
+    const twin = t => t.date + '|' + Number(t.amount).toFixed(2);
+    const good = {}; items.filter(t => !isBrokenTx(t)).forEach(t => good[twin(t)] = (good[twin(t)]||0) + 1);
+    const keep = items.filter(t => { if(!isBrokenTx(t)) return true; const g = twin(t); if(good[g] > 0){ good[g]--; return false; } return true; });
+    if(keep.length !== items.length){ cleanedDocs.add(k); writeDoc(k, {items: keep}).then(() => toast('Tolti ' + (items.length - keep.length) + ' movimenti doppi di ' + monthLabel(k.slice(3)) + '.')).catch(()=>{}); }
+  });
 }
 async function bumpGoogle(){ if(S.mcp) S.mcp.invalidate('Google Calendar','list_events').catch(()=>{}); try{ await writeDoc('sync', {gcal: Date.now(), by: deviceId}); }catch{} }
 
