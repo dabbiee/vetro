@@ -435,7 +435,7 @@ header.bar{min-width:0}
       <article class="conn glass">
         <div class="top"><span class="ic" data-i="clock"></span><div><h3>Spostamenti</h3><span id="mvStatus" class="pill dot wait">Nessun dato</span></div></div>
         <p>Google non dà accesso automatico alla Cronologia di Maps: la esporti dal telefono e la carichi qui o nell'app.</p>
-        <ol><li>Sul telefono: Impostazioni, Posizione, Servizi di localizzazione, Cronologia.</li><li>Scegli Esporta dati della Cronologia e salva il file.</li><li>Caricalo qui. In alternativa, nell'app puoi far registrare a Vetro i tuoi spostamenti.</li></ol>
+        <ol><li>Sul telefono: Impostazioni, Posizione, Servizi di localizzazione, Cronologia.</li><li>Scegli Esporta dati della Cronologia e salva il file.</li><li>Caricalo qui. Va bene anche lo zip di Google Takeout: scaricalo da Drive (cartella Takeout) e caricalo così com'è.</li></ol>
         <div><button class="btn" data-act="mapsImport">Importa la Cronologia di Maps</button></div>
       </article>
       <article class="conn glass">
@@ -541,7 +541,7 @@ header.bar{min-width:0}
     <b>Scegli i file dell'esportazione</b>
     <span class="faint">Più file .csv insieme, oppure lo .zip</span>
   </label>
-  <input type="file" id="mapsFile" accept=".json,application/json" hidden>
+  <input type="file" id="mapsFile" accept=".json,.zip,application/json,application/zip" hidden>
   <input type="file" id="hiFile" accept=".csv,.zip,text/csv,application/zip" multiple hidden>
   <div id="hiState" class="muted" style="font-size:13px">Vengono letti passi, sonno, battito e peso. Gli altri file vengono ignorati.</div>
   <div class="actions"><button type="button" class="btn ghost" id="hiClose">Chiudi</button></div>
@@ -1596,23 +1596,75 @@ function mergePlaces(list, max=12){
   const by = {}; list.forEach(p => { const k = p.name; if(!by[k]) by[k] = {...p, min:0}; by[k].min += p.min; });
   return Object.values(by).sort((a,b)=>b.min-a.min).slice(0,max);
 }
-async function importTimeline(text){
-  const r = parseTimeline(text);
+async function importTimeline(r, raw){
+  raw = raw || [];
   // nomi dei luoghi: quelli che il telefono ha già trovato per le stesse coordinate, altrimenti le coordinate
   const known = {}; Object.values(moveDays()).forEach(d => (d.places||[]).forEach(p => { if(!/^Luogo /.test(p.name)) known[p.lat.toFixed(3)+','+p.lng.toFixed(3)] = p.name; }));
   const nameOf = ll => known[ll[0].toFixed(3)+','+ll[1].toFixed(3)] || `Luogo ${ll[0].toFixed(4)}, ${ll[1].toFixed(4)}`;
   const days = {};
   r.trips.forEach(t => { const d = days[t.day] = days[t.day] || {km:0, modes:{}, places:[], src:'google'}; d.km += t.km; d.modes[t.mode] = (d.modes[t.mode]||0) + t.km; });
   r.visits.filter(v => v.min >= 5).forEach(v => { const d = days[v.day] = days[v.day] || {km:0, modes:{}, places:[], src:'google'}; d.places.push({name: v.name || nameOf(v.ll), min: Math.round(v.min), lat: v.ll[0], lng: v.ll[1]}); });
+  const rawBy = {}; raw.forEach(pt => { (rawBy[ymd(new Date(pt.t))] = rawBy[ymd(new Date(pt.t))] || []).push(pt); });
+  Object.entries(rawBy).forEach(([k, pts]) => { if(!days[k]) days[k] = trackDay(pts, nameOf); });
   Object.values(days).forEach(d => { d.km = Math.round(d.km*10)/10; Object.keys(d.modes).forEach(k => { d.modes[k] = Math.round(d.modes[k]*10)/10; if(!d.modes[k]) delete d.modes[k]; }); d.places = mergePlaces(d.places); });
   const byM = {}; Object.entries(days).forEach(([k,v]) => { (byM[k.slice(0,7)] = byM[k.slice(0,7)] || {})[k] = v; });
   for(const m of Object.keys(byM).sort()){ const cur = clone(S.docs['mv-'+m]).days || {}; await writeDoc('mv-'+m, {days: {...cur, ...byM[m]}}); }
   return Object.keys(days).length;
 }
+/** Come in app: dai punti grezzi ricava km, mezzi (dalla velocità) e soste di almeno 15 minuti. */
+function trackDay(pts, nameOf){
+  const p = pts.slice().sort((a,b)=>a.t-b.t); const modes = {}; let km = 0;
+  for(let i=1;i<p.length;i++){ const a=p[i-1], b=p[i]; const m = meters([a.lat,a.lng],[b.lat,b.lng]);
+    if(m < Math.max(80, a.acc+b.acc)) continue; const h = (b.t-a.t)/3600000; if(h<=0 || h>3) continue;
+    const v = m/1000/h; const mode = v<6 ? 'A piedi' : v<20 ? 'Bici' : v<250 ? 'Auto' : 'Aereo'; km += m/1000; modes[mode] = (modes[mode]||0) + m/1000; }
+  const places = []; let i = 0;
+  while(i < p.length){ let j = i; while(j+1 < p.length && meters([p[i].lat,p[i].lng],[p[j+1].lat,p[j+1].lng]) < 150) j++;
+    const min = (p[j].t-p[i].t)/60000; if(min >= 15) places.push({name: nameOf([p[i].lat,p[i].lng]), min: Math.round(min), lat:p[i].lat, lng:p[i].lng}); i = j+1; }
+  return {km, modes, places, src:'google'};
+}
+function rawFromRecords(obj){
+  return (obj.locations || []).map(l => ({lat: l.latitudeE7/1e7, lng: l.longitudeE7/1e7, acc: l.accuracy || 50,
+    t: l.timestampMs ? Number(l.timestampMs) : Date.parse(l.timestamp)})).filter(x => isFinite(x.lat) && isFinite(x.t) && x.acc <= 200);
+}
+/** Legge uno zip (anche Google Takeout da Drive) senza librerie: solo i file che servono. */
+async function zipEntries(file, want){
+  const tail = new DataView(await file.slice(Math.max(0, file.size - 66000)).arrayBuffer());
+  let eo = -1; for(let i = tail.byteLength - 22; i >= 0; i--) if(tail.getUint32(i, true) === 0x06054b50){ eo = i; break; }
+  if(eo < 0) throw new Error('zip');
+  const count = tail.getUint16(eo+10, true), cdSize = tail.getUint32(eo+12, true), cdOff = tail.getUint32(eo+16, true);
+  const cd = new DataView(await file.slice(cdOff, cdOff + cdSize).arrayBuffer()); const dec = new TextDecoder();
+  const out = []; let o = 0;
+  for(let k = 0; k < count && o + 46 <= cd.byteLength; k++){
+    const method = cd.getUint16(o+10, true), csize = cd.getUint32(o+20, true), nlen = cd.getUint16(o+28, true), xlen = cd.getUint16(o+30, true), clen = cd.getUint16(o+32, true), loff = cd.getUint32(o+42, true);
+    const name = dec.decode(new Uint8Array(cd.buffer, cd.byteOffset + o + 46, nlen)); o += 46 + nlen + xlen + clen;
+    out.push({name, method, csize, loff});
+  }
+  const res = [];
+  for(const e of out.filter(e => want(e.name))){
+    const lh = new DataView(await file.slice(e.loff, e.loff + 30).arrayBuffer());
+    const start = e.loff + 30 + lh.getUint16(26, true) + lh.getUint16(28, true);
+    const blob = file.slice(start, start + e.csize);
+    const text = e.method === 0 ? await blob.text() : await new Response(blob.stream().pipeThrough(new DecompressionStream('deflate-raw'))).text();
+    res.push({name: e.name, text});
+  }
+  return {names: out.map(e => e.name), files: res};
+}
 $('mapsFile').addEventListener('change', async e => {
   const f = e.target.files && e.target.files[0]; e.target.value = ''; if(!f) return;
-  try{ const n = await importTimeline(await f.text()); toast(n ? `Cronologia di Maps importata: ${n} giorni` : 'Nel file non ho trovato spostamenti. È l\'export della Cronologia di Google Maps?'); }
-  catch{ toast('File non riconosciuto: serve il JSON esportato dalla Cronologia di Google Maps'); }
+  toast('Lettura del file in corso…');
+  try{
+    const head = new Uint8Array(await f.slice(0, 2).arrayBuffer()); const r = {visits:[], trips:[]}; let raw = []; let folders = [];
+    const eat = (name, text) => { const obj = JSON.parse(text);
+      if(!Array.isArray(obj) && obj.locations && !obj.semanticSegments && !obj.timelineObjects){ raw = raw.concat(rawFromRecords(obj)); return; }
+      const x = parseTimeline(text); r.visits.push(...x.visits); r.trips.push(...x.trips); };
+    if(head[0] === 0x50 && head[1] === 0x4b){
+      const z = await zipEntries(f, n => /\.json$/i.test(n) && /location|posizion|timeline|cronologia|semantic|records\.json/i.test(n));
+      folders = [...new Set(z.names.map(n => n.split('/')).filter(p => p.length > 2).map(p => p[1]))];
+      z.files.forEach(x => { try{ eat(x.name, x.text); }catch{} });
+    } else eat(f.name, await f.text());
+    const n = await importTimeline(r, raw);
+    toast(n ? `Spostamenti importati: ${n} giorni` : folders.length ? `In questo file non ci sono spostamenti. Contiene: ${folders.slice(0,5).join(', ')}. Nel Takeout scegli "Cronologia delle posizioni".` : 'Nel file non ho trovato spostamenti.');
+  }catch{ toast('File non riconosciuto: serve l\'export della Cronologia (.json) o lo zip di Google Takeout'); }
 });
 
 /* ---------- RIEPILOGO ---------- */
