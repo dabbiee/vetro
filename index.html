@@ -1,0 +1,1153 @@
+<!doctype html>
+<html lang="it"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Vetro</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+/* Layout: sfondo ambientale sfocato; barra di vetro fissa in alto; ogni sezione è una griglia di pannelli in vetro liquido (Premium L) */
+:root{
+  --bg:#e8ecf3; --bg2:#d6dce8;
+  --blob1:#9fb6ff; --blob2:#ffc7a8; --blob3:#9fe3d6;
+  --glass:rgba(255,255,255,.52); --glass-strong:rgba(255,255,255,.74);
+  --edge:rgba(255,255,255,.85); --edge-dim:rgba(30,40,70,.11);
+  --fg:#141a2b; --muted:#56607a; --faint:#858fa6;
+  --accent:#3d5afe; --accent-soft:rgba(61,90,254,.14); --on-accent:#fff;
+  --good:#0f9d6e; --warn:#b86e00; --bad:#d4384c;
+  --good-soft:rgba(15,157,110,.13); --warn-soft:rgba(199,119,0,.14); --bad-soft:rgba(212,56,76,.13);
+  --c-google:#1a73e8; --c-planner:#8b5cf6;
+  --shadow:0 10px 40px -12px rgba(30,40,80,.25);
+  --scrim:rgba(20,26,43,.35);
+  --f-display:"Sora","Segoe UI",system-ui,sans-serif;
+  --f-body:"Inter","Segoe UI",system-ui,sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0b0d14; --bg2:#151926;
+  --blob1:#2c3f9e; --blob2:#7a3b2a; --blob3:#1b6b5f;
+  --glass:rgba(255,255,255,.06); --glass-strong:rgba(255,255,255,.11);
+  --edge:rgba(255,255,255,.16); --edge-dim:rgba(255,255,255,.09);
+  --fg:#eef1f8; --muted:#a3abbf; --faint:#727b92;
+  --accent:#8da2ff; --accent-soft:rgba(141,162,255,.16); --on-accent:#0b0d14;
+  --good:#3fd6a0; --warn:#f2b44c; --bad:#ff7b8c;
+  --good-soft:rgba(63,214,160,.14); --warn-soft:rgba(242,180,76,.14); --bad-soft:rgba(255,123,140,.14);
+  --c-google:#7cacf8; --c-planner:#b79cff;
+  --shadow:0 20px 50px -20px rgba(0,0,0,.7);
+  --scrim:rgba(0,0,0,.55);
+  color-scheme:dark;
+}}
+:root[data-theme="dark"]{
+  --bg:#0b0d14; --bg2:#151926;
+  --blob1:#2c3f9e; --blob2:#7a3b2a; --blob3:#1b6b5f;
+  --glass:rgba(255,255,255,.06); --glass-strong:rgba(255,255,255,.11);
+  --edge:rgba(255,255,255,.16); --edge-dim:rgba(255,255,255,.09);
+  --fg:#eef1f8; --muted:#a3abbf; --faint:#727b92;
+  --accent:#8da2ff; --accent-soft:rgba(141,162,255,.16); --on-accent:#0b0d14;
+  --good:#3fd6a0; --warn:#f2b44c; --bad:#ff7b8c;
+  --good-soft:rgba(63,214,160,.14); --warn-soft:rgba(242,180,76,.14); --bad-soft:rgba(255,123,140,.14);
+  --c-google:#7cacf8; --c-planner:#b79cff;
+  --shadow:0 20px 50px -20px rgba(0,0,0,.7);
+  --scrim:rgba(0,0,0,.55);
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:14px;line-height:1.5;min-height:100vh;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:14px 48px;overflow-x:hidden}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
+.ambient{position:fixed;inset:0;z-index:0;pointer-events:none;background:linear-gradient(160deg,var(--bg),var(--bg2))}
+.ambient i{position:absolute;border-radius:50%;filter:blur(70px);opacity:.75}
+.ambient i:nth-child(1){width:46vw;height:46vw;left:-10vw;top:-12vw;background:var(--blob1);animation:drift 22s ease-in-out infinite alternate}
+.ambient i:nth-child(2){width:38vw;height:38vw;right:-8vw;top:20vh;background:var(--blob2);animation:drift 26s ease-in-out infinite alternate-reverse}
+.ambient i:nth-child(3){width:40vw;height:40vw;left:25vw;bottom:-18vw;background:var(--blob3);animation:drift 30s ease-in-out infinite alternate}
+@keyframes drift{to{transform:translate(4vw,3vw) scale(1.08)}}
+.wrap{position:relative;z-index:1;max-width:1180px;margin:0 auto;display:grid;gap:16px}
+.glass{background:var(--glass);border:1px solid var(--edge);border-radius:22px;box-shadow:var(--shadow),inset 0 1px 0 var(--edge);
+  backdrop-filter:blur(22px) saturate(1.5);-webkit-backdrop-filter:blur(22px) saturate(1.5)}
+button{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+/* barra */
+header.bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 12px 10px 16px;position:sticky;top:calc(env(safe-area-inset-top,0px) + 8px);z-index:5}
+.brand{display:flex;align-items:center;gap:10px;font-family:var(--f-display);font-weight:700;font-size:16px;letter-spacing:-.01em}
+.brand b{width:28px;height:28px;border-radius:9px;background:linear-gradient(135deg,var(--accent),var(--blob3));display:grid;place-items:center;color:#fff;font-size:13px}
+nav.tabs{display:flex;gap:4px;padding:4px;border-radius:14px;background:var(--glass);border:1px solid var(--edge-dim);overflow-x:auto;max-width:100%;scrollbar-width:none}
+nav.tabs button{all:unset;cursor:pointer;padding:7px 13px;border-radius:10px;color:var(--muted);font-weight:500;white-space:nowrap;transition:background .2s,color .2s}
+nav.tabs button:hover{color:var(--fg)}
+nav.tabs button[aria-selected="true"]{background:var(--glass-strong);color:var(--fg);box-shadow:inset 0 1px 0 var(--edge),0 2px 10px -4px rgba(0,0,0,.25)}
+nav.tabs button:focus-visible{outline:2px solid var(--accent)}
+.bar .spacer{flex:1}
+.sync{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--muted);padding:6px 10px;border-radius:99px;border:1px solid var(--edge-dim);background:var(--glass);white-space:nowrap}
+.sync i{width:8px;height:8px;border-radius:50%;background:var(--faint)}
+.sync[data-s="ok"] i{background:var(--good);box-shadow:0 0 0 3px var(--good-soft)}
+.sync[data-s="wait"] i{background:var(--warn)} .sync[data-s="off"] i{background:var(--bad)}
+.icon-btn{all:unset;cursor:pointer;width:36px;height:36px;border-radius:12px;display:grid;place-items:center;color:var(--muted);border:1px solid var(--edge-dim);background:var(--glass);flex:none}
+.icon-btn:hover{color:var(--fg)} .icon-btn:focus-visible{outline:2px solid var(--accent)}
+/* testi */
+h1{font-family:var(--f-display);font-weight:600;font-size:clamp(22px,3vw,30px);letter-spacing:-.02em;margin:0;text-wrap:balance}
+h2{font-family:var(--f-display);font-size:15px;font-weight:600;margin:0;letter-spacing:-.01em}
+h3{font-size:14px;font-weight:600;margin:0}
+.sub{color:var(--muted);margin:2px 0 0}
+.muted{color:var(--muted)} .faint{color:var(--faint)}
+.mono{font-family:var(--f-mono);font-size:12px;color:var(--muted)}
+.num{font-variant-numeric:tabular-nums}
+.head{display:flex;justify-content:space-between;align-items:end;gap:12px;flex-wrap:wrap}
+.eyebrow{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--faint);font-weight:600}
+/* bottoni */
+.btn{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:8px;padding:9px 15px;border-radius:12px;font-weight:600;font-size:13px;background:var(--accent);color:var(--on-accent);box-shadow:0 6px 18px -8px var(--accent);white-space:nowrap}
+.btn:hover{filter:brightness(1.07)} .btn:focus-visible{outline:2px solid var(--fg);outline-offset:2px}
+.btn.ghost{background:var(--glass-strong);color:var(--fg);border:1px solid var(--edge);box-shadow:none}
+.btn.danger{background:var(--bad);color:#fff;box-shadow:none}
+.btn.small{padding:6px 11px;font-size:12px;border-radius:10px}
+.btn[disabled]{opacity:.5;pointer-events:none}
+.seg{display:inline-flex;gap:2px;padding:3px;border-radius:11px;background:var(--glass);border:1px solid var(--edge-dim)}
+.seg button{all:unset;cursor:pointer;padding:5px 11px;border-radius:8px;font-size:12px;color:var(--muted);font-weight:500}
+.seg button[aria-pressed="true"]{background:var(--glass-strong);color:var(--fg);box-shadow:inset 0 1px 0 var(--edge)}
+.seg button:focus-visible{outline:2px solid var(--accent)}
+/* griglie */
+.view{display:grid;gap:16px}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.row2{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:16px}
+.row-eq{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.panel{padding:18px;min-width:0}
+.ph{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.stat{padding:17px;transition:transform .35s cubic-bezier(.2,.8,.2,1);position:relative;overflow:hidden;min-width:0}
+.stat:hover{transform:translateY(-5px)}
+.stat::after{content:"";position:absolute;inset:auto -30% -60% auto;width:70%;aspect-ratio:1;border-radius:50%;background:var(--g,var(--blob1));opacity:.28;filter:blur(30px);pointer-events:none}
+.stat .top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.stat .t{color:var(--muted);font-weight:500;font-size:13px}
+.ic{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;background:var(--glass-strong);border:1px solid var(--edge);color:var(--fg);flex:none}
+.stat .v{font-family:var(--f-display);font-size:26px;font-weight:600;letter-spacing:-.02em;margin-top:8px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.stat .s{font-size:12px;color:var(--faint);margin-top:2px}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;padding:3px 10px;border-radius:99px;white-space:nowrap}
+.pill.ok{color:var(--good);background:var(--good-soft)} .pill.wait{color:var(--warn);background:var(--warn-soft)} .pill.ko{color:var(--bad);background:var(--bad-soft)} .pill.info{color:var(--accent);background:var(--accent-soft)}
+.pill.dot::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+/* vuoto */
+.empty{display:grid;justify-items:center;text-align:center;gap:10px;padding:28px 16px;color:var(--muted)}
+.empty .ic{width:46px;height:46px;border-radius:15px}
+.empty p{margin:0;max-width:46ch}
+.onboard{padding:26px;display:grid;gap:18px}
+.onboard .steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.step{padding:16px;border-radius:18px;border:1px solid var(--edge-dim);background:var(--glass);display:grid;gap:8px;align-content:start}
+.step p{margin:0;color:var(--muted);font-size:13px}
+/* liste */
+.list{display:grid;gap:8px}
+.item{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 12px;border-radius:14px;border:1px solid var(--edge-dim);background:var(--glass)}
+.item.click{cursor:pointer} .item.click:hover{background:var(--glass-strong)}
+.item .tt{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.item .meta{font-size:12px;color:var(--faint);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bar-src{width:4px;align-self:stretch;border-radius:4px;background:var(--c-planner)}
+.bar-src.g{background:var(--c-google)}
+.amt{font-family:var(--f-mono);font-size:13px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.amt.in{color:var(--good)} .amt.out{color:var(--fg)}
+/* calendario */
+.cal-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.cal-head .title{font-family:var(--f-display);font-size:18px;font-weight:600;min-width:150px;text-transform:capitalize}
+.grid7{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.dow{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--faint);text-align:center;padding-bottom:2px}
+.day{all:unset;cursor:pointer;min-height:92px;border-radius:14px;padding:6px;display:flex;flex-direction:column;gap:3px;border:1px solid var(--edge-dim);background:var(--glass);min-width:0;overflow:hidden}
+.day:hover{background:var(--glass-strong)} .day:focus-visible{outline:2px solid var(--accent)}
+.day.out{opacity:.45}
+.day.sel{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.day .n{font-size:12px;font-weight:600;font-variant-numeric:tabular-nums;width:24px;height:24px;display:grid;place-items:center;border-radius:8px}
+.day.today .n{background:var(--accent);color:var(--on-accent)}
+.chipev{font-size:11px;line-height:1.3;padding:2px 6px;border-radius:6px;background:var(--accent-soft);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border-left:3px solid var(--c-planner)}
+.chipev.g{border-left-color:var(--c-google)}
+.more{font-size:11px;color:var(--faint);padding-left:4px}
+.dots{display:none;gap:3px;flex-wrap:wrap}
+.dots i{width:6px;height:6px;border-radius:50%;background:var(--c-planner)} .dots i.g{background:var(--c-google)}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--muted)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{width:10px;height:10px;border-radius:3px;background:var(--c-planner)} .legend i.g{background:var(--c-google)}
+/* grafici */
+.chart{width:100%;height:auto;display:block}
+.chart text{fill:var(--faint);font-family:var(--f-mono);font-size:10px}
+.cats{display:grid;gap:11px}
+.cat{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:center}
+.cat .nm{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.track{grid-column:1/-1;height:7px;border-radius:99px;background:var(--edge-dim);overflow:hidden}
+.track i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--accent),var(--blob3))}
+/* tabella */
+.tbl{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th{text-align:left;font-weight:500;color:var(--faint);font-size:11px;text-transform:uppercase;letter-spacing:.06em;padding:8px 10px;border-bottom:1px solid var(--edge-dim);white-space:nowrap}
+td{padding:9px 10px;border-bottom:1px solid var(--edge-dim)}
+td.r,th.r{text-align:right}
+tr:last-child td{border-bottom:0}
+td .desc{max-width:340px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* form */
+.field{display:grid;gap:5px;min-width:0}
+.field label{font-size:12px;color:var(--muted);font-weight:500}
+input[type=text],input[type=number],input[type=date],input[type=time],input[type=search],select,textarea{
+  font:inherit;color:var(--fg);background:var(--glass-strong);border:1px solid var(--edge-dim);border-radius:11px;padding:8px 11px;width:100%;min-width:0}
+textarea{resize:vertical;min-height:70px}
+.fgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.fgrid .full{grid-column:1/-1}
+.check{display:flex;align-items:center;gap:8px;font-size:13px}
+.drop{border:1.5px dashed var(--faint);border-radius:18px;padding:22px;text-align:center;display:grid;gap:8px;justify-items:center;color:var(--muted);cursor:pointer;background:var(--glass)}
+.drop:hover,.drop.over{border-color:var(--accent);color:var(--fg)}
+.drop:focus-visible{outline:2px solid var(--accent)}
+/* modale */
+dialog{border:0;padding:0;background:transparent;color:var(--fg);max-width:min(560px,calc(100vw - 32px));width:100%}
+dialog::backdrop{background:var(--scrim);backdrop-filter:blur(4px)}
+.modal{padding:22px;display:grid;gap:16px;background:var(--glass-strong)}
+.modal .actions{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
+.modal .actions .left{margin-right:auto}
+/* collegamenti */
+.conns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.conn{padding:18px;display:grid;gap:12px;align-content:start}
+.conn .top{display:flex;gap:12px;align-items:center}
+.conn .top div{flex:1;min-width:0}
+.conn p{margin:0;color:var(--muted);font-size:13px}
+.conn ol{margin:0;padding-left:18px;color:var(--muted);font-size:13px;display:grid;gap:4px}
+.callist{display:grid;gap:6px}
+/* note */
+.banner{padding:12px 16px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:13px}
+.answer{white-space:pre-wrap;line-height:1.6;font-size:14px;max-width:72ch}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:50;padding:10px 16px;font-size:13px;max-width:calc(100vw - 32px)}
+@media (max-width:980px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.row2,.row-eq,.conns{grid-template-columns:minmax(0,1fr)}.onboard .steps{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:640px){.day{min-height:52px;padding:5px}.day .chipev,.day .more{display:none}.dots{display:flex}.grid7{gap:4px}.fgrid{grid-template-columns:minmax(0,1fr)}.brand span{display:none}.sync em{display:none}.hide-s{display:none}}
+@media (max-width:420px){.stats{grid-template-columns:minmax(0,1fr)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+
+</head><body>
+<div class="ambient" aria-hidden="true"><i></i><i></i><i></i></div>
+
+<div class="wrap">
+  <header class="bar glass">
+    <div class="brand"><b>V</b><span>Vetro</span></div>
+    <nav class="tabs" role="tablist" aria-label="Sezioni">
+      <button role="tab" id="t-oggi" data-view="oggi" aria-selected="true">Oggi</button>
+      <button role="tab" id="t-calendario" data-view="calendario" aria-selected="false">Calendario</button>
+      <button role="tab" id="t-economia" data-view="economia" aria-selected="false">Economia</button>
+      <button role="tab" id="t-salute" data-view="salute" aria-selected="false">Salute</button>
+      <button role="tab" id="t-collegamenti" data-view="collegamenti" aria-selected="false">Collegamenti</button>
+    </nav>
+    <div class="spacer"></div>
+    <div class="sync" id="sync" data-s="wait" title="Stato della sincronizzazione"><i></i><em id="syncTxt">Connessione…</em></div>
+    <button class="icon-btn" id="themeBtn" title="Cambia tema" aria-label="Cambia tema">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+    </button>
+  </header>
+
+  <div class="banner glass" id="noDb" hidden>
+    <span class="pill ko dot">Non salvato</span>
+    <span>Accedi con il tuo account Google per salvare i dati e vederli anche sul telefono.</span>
+  </div>
+
+  <!-- OGGI -->
+  <section class="view" id="v-oggi">
+    <div class="head">
+      <div><div class="eyebrow" id="todayLabel">—</div><h1 id="greet">Ciao</h1></div>
+    </div>
+    <div class="onboard glass" id="onboard" hidden>
+      <div><h2>Il tuo planner è vuoto</h2><p class="sub">Collega i tuoi account e carica i tuoi dati. Resta tutto privato: lo vedi solo tu.</p></div>
+      <div class="steps">
+        <div class="step"><span class="ic" data-i="cal"></span><h3>Calendari</h3><p>Google Calendar, con gli eventi che vedi anche nel Calendario Samsung.</p><button class="btn small" data-go="collegamenti">Collega</button></div>
+        <div class="step"><span class="ic" data-i="euro"></span><h3>Economia</h3><p>Carica l'estratto conto del mese o aggiungi entrate e uscite a mano.</p><button class="btn small" data-go="economia">Apri Economia</button></div>
+        <div class="step"><span class="ic" data-i="heart"></span><h3>Salute</h3><p>Importa i dati di Samsung Health dal telefono o dal tablet.</p><button class="btn small" data-go="salute">Apri Salute</button></div>
+      </div>
+    </div>
+    <div class="stats" id="todayStats"></div>
+    <div class="row2">
+      <div class="panel glass"><div class="ph"><h2>Agenda di oggi</h2><button class="btn small ghost" id="addEvToday">Nuovo evento</button></div><div class="list" id="todayAgenda"></div></div>
+      <div class="panel glass"><div class="ph"><h2>Prossimi 7 giorni</h2></div><div class="list" id="weekAgenda"></div></div>
+    </div>
+  </section>
+
+  <!-- CALENDARIO -->
+  <section class="view" id="v-calendario" hidden>
+    <div class="panel glass">
+      <div class="ph cal-head">
+        <button class="icon-btn" id="calPrev" aria-label="Mese precedente"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m15 18-6-6 6-6"/></svg></button>
+        <div class="title" id="calTitle">—</div>
+        <button class="icon-btn" id="calNext" aria-label="Mese successivo"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m9 18 6-6-6-6"/></svg></button>
+        <button class="btn small ghost" id="calToday">Oggi</button>
+        <div class="spacer" style="flex:1"></div>
+        <div class="legend"><span><i class="g"></i>Google</span><span><i></i>Planner</span></div>
+        <button class="btn small" id="addEv">Nuovo evento</button>
+      </div>
+      <div class="grid7" id="calDow"></div>
+      <div class="grid7" id="calGrid" style="margin-top:6px"></div>
+      <p class="mono" id="calStatus" style="margin:10px 0 0"></p>
+    </div>
+    <div class="panel glass"><div class="ph"><h2 id="dayTitle">—</h2><button class="btn small ghost" id="addEvDay">Aggiungi in questo giorno</button></div><div class="list" id="dayList"></div></div>
+  </section>
+
+  <!-- ECONOMIA -->
+  <section class="view" id="v-economia" hidden>
+    <div class="head">
+      <div><h1>Economia</h1><p class="sub">Entrate e uscite, dall'estratto conto o inserite a mano.</p></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+        <select id="monthSel" aria-label="Mese"></select>
+        <button class="btn ghost" id="addTx">Aggiungi movimento</button>
+        <button class="btn" id="importBtn">Carica estratto conto</button>
+      </div>
+    </div>
+    <div class="stats" id="finStats"></div>
+    <div class="row2">
+      <div class="panel glass"><div class="ph"><h2>Ultimi 6 mesi</h2><div class="legend"><span><i style="background:var(--good)"></i>Entrate</span><span><i style="background:var(--accent)"></i>Uscite</span></div></div><div id="finChart"></div></div>
+      <div class="panel glass"><div class="ph"><h2>Uscite per categoria</h2></div><div class="cats" id="finCats"></div></div>
+    </div>
+    <div class="panel glass">
+      <div class="ph"><h2>Analisi delle spese</h2><button class="btn small" id="analyzeBtn">Analizza questo mese</button></div>
+      <div id="analysis"><p class="muted" style="margin:0">Claude legge i movimenti del mese e ti dice dove va il denaro, cosa è cambiato e dove puoi risparmiare.</p></div>
+    </div>
+    <div class="panel glass">
+      <div class="ph"><h2>Movimenti</h2><input type="search" id="txSearch" placeholder="Cerca un movimento" aria-label="Cerca un movimento" style="width:220px;max-width:100%"></div>
+      <div class="tbl"><table><thead><tr><th>Data</th><th>Descrizione</th><th class="hide-s">Categoria</th><th class="r">Importo</th><th></th></tr></thead><tbody id="txBody"></tbody></table></div>
+    </div>
+  </section>
+
+  <!-- SALUTE -->
+  <section class="view" id="v-salute" hidden>
+    <div class="head">
+      <div><h1>Salute</h1><p class="sub">Passi, sonno, battito e peso da Samsung Health.</p></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn ghost" id="addHl">Inserisci a mano</button>
+        <button class="btn" id="hlImportBtn">Importa da Samsung Health</button>
+      </div>
+    </div>
+    <div class="stats" id="hlStats"></div>
+    <div class="row-eq">
+      <div class="panel glass"><div class="ph"><h2>Passi, ultimi 30 giorni</h2></div><div id="stepsChart"></div></div>
+      <div class="panel glass"><div class="ph"><h2>Sonno, ultimi 30 giorni</h2><span class="mono">ore per notte</span></div><div id="sleepChart"></div></div>
+    </div>
+  </section>
+
+  <!-- COLLEGAMENTI -->
+  <section class="view" id="v-collegamenti" hidden>
+    <div class="head"><div><h1>Collegamenti</h1><p class="sub">Decidi tu cosa entra nel planner. Puoi scollegare tutto quando vuoi.</p></div></div>
+    <div class="conns">
+      <article class="conn glass">
+        <div class="top"><span class="ic" data-i="cal"></span><div><h3>Google Calendar</h3><span id="gStatus" class="pill dot wait">Non collegato</span></div></div>
+        <p>Legge e modifica i tuoi eventi. Ogni modifica arriva subito su Google e su tutti i dispositivi.</p>
+        <div class="callist" id="gCals"></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="gConnect">Collega Google Calendar</button><button class="btn ghost" id="gDisconnect" hidden>Scollega</button></div>
+      </article>
+      <article class="conn glass">
+        <div class="top"><span class="ic" data-i="phone"></span><div><h3>Calendario Samsung</h3><span class="pill dot info">Tramite Google</span></div></div>
+        <p>Il Calendario Samsung non si può collegare direttamente a una pagina web. Si sincronizza però con Google:</p>
+        <ol><li>Sul telefono e sul tablet apri Calendario Samsung.</li><li>Menu, poi Impostazioni, poi Gestisci calendari.</li><li>Aggiungi l'account Google che hai collegato qui.</li></ol>
+        <p>Da quel momento gli eventi Google che crei o modifichi qui compaiono anche nel Calendario Samsung, e viceversa.</p>
+      </article>
+      <article class="conn glass">
+        <div class="top"><span class="ic" data-i="mail"></span><div><h3>Outlook</h3><span class="pill dot wait">Da attivare</span></div></div>
+        <p>Outlook passa dal connettore Microsoft 365 di claude.ai, che per ora permette solo di leggere il calendario, non di modificarlo.</p>
+        <ol><li>Su claude.ai apri Impostazioni, poi Connettori.</li><li>Aggiungi Microsoft 365 e accedi con il tuo account Outlook.</li><li>Dillo a Claude: aggiunge i tuoi eventi Outlook a questo calendario.</li></ol>
+      </article>
+      <article class="conn glass">
+        <div class="top"><span class="ic" data-i="heart"></span><div><h3>Samsung Health</h3><span id="hStatus" class="pill dot wait">Nessun dato</span></div></div>
+        <p>Samsung Health non ha un accesso diretto per le pagine web. Puoi però esportare i dati dal telefono o dal tablet e caricarli qui:</p>
+        <ol><li>Apri Samsung Health, poi il menu ⋮, poi Impostazioni.</li><li>Scegli Scarica dati personali e conferma.</li><li>Carica qui i file .csv della cartella Samsung Health, oppure lo .zip.</li></ol>
+        <div><button class="btn" data-act="hlImport">Importa file di Samsung Health</button></div>
+      </article>
+      <article class="conn glass">
+        <div class="top"><span class="ic" data-i="euro"></span><div><h3>Banca</h3><span id="bStatus" class="pill dot wait">Nessun estratto conto</span></div></div>
+        <p>Carica ogni mese l'estratto conto in PDF, CSV o Excel. Claude legge i movimenti, li divide per categoria e tu controlli prima di salvarli.</p>
+        <div><button class="btn" data-act="import">Carica estratto conto</button></div>
+      </article>
+      <article class="conn glass">
+        <div class="top"><span class="ic" data-i="lock"></span><div><h3>Privacy e dati</h3><span class="pill dot ok">Solo tuoi</span></div></div>
+        <p>I dati sono nel tuo cloud Firebase privato: le regole permettono l'accesso solo al tuo account Google.</p>
+        <div><button class="btn danger small" id="wipeBtn">Cancella tutti i miei dati</button></div>
+        <div id="wipeConfirm" hidden style="display:grid;gap:8px"><p><b>Sicuro?</b> Cancella movimenti, dati di salute ed eventi del Planner da tutti i dispositivi. Gli eventi Google restano su Google. Non si può annullare.</p><div style="display:flex;gap:8px"><button class="btn danger small" id="wipeYes">Sì, cancella tutto</button><button class="btn ghost small" id="wipeNo">Annulla</button></div></div>
+      </article>
+    </div>
+  </section>
+</div>
+
+<!-- modale evento -->
+<dialog id="evDlg"><form class="modal glass" id="evForm" method="dialog">
+  <h2 id="evDlgTitle">Nuovo evento</h2>
+  <div class="fgrid">
+    <div class="field full"><label for="evTitle">Titolo</label><input type="text" id="evTitle" required maxlength="200"></div>
+    <div class="field"><label for="evDate">Data</label><input type="date" id="evDate" required></div>
+    <div class="field"><label class="check" for="evAll"><input type="checkbox" id="evAll"> Tutto il giorno</label></div>
+    <div class="field evTime"><label for="evStart">Inizio</label><input type="time" id="evStart" value="09:00"></div>
+    <div class="field evTime"><label for="evEnd">Fine</label><input type="time" id="evEnd" value="10:00"></div>
+    <div class="field full"><label for="evWhere">Luogo</label><input type="text" id="evWhere" maxlength="200"></div>
+    <div class="field full"><label for="evNotes">Note</label><textarea id="evNotes" maxlength="2000"></textarea></div>
+    <div class="field full"><label for="evCal">Calendario</label><select id="evCal"></select></div>
+  </div>
+  <p class="mono" id="evMsg" style="margin:0"></p>
+  <div class="actions">
+    <button type="button" class="btn danger small left" id="evDel" hidden>Elimina</button>
+    <button type="button" class="btn ghost" id="evCancel">Annulla</button>
+    <button type="submit" class="btn" id="evSave">Salva</button>
+  </div>
+</form></dialog>
+
+<!-- modale movimento -->
+<dialog id="txDlg"><form class="modal glass" id="txForm" method="dialog">
+  <h2 id="txDlgTitle">Nuovo movimento</h2>
+  <div class="seg" role="group" aria-label="Tipo"><button type="button" id="txOut" aria-pressed="true">Uscita</button><button type="button" id="txIn" aria-pressed="false">Entrata</button></div>
+  <div class="fgrid">
+    <div class="field"><label for="txAmount">Importo (€)</label><input type="number" id="txAmount" step="0.01" min="0" required inputmode="decimal"></div>
+    <div class="field"><label for="txDate">Data</label><input type="date" id="txDate" required></div>
+    <div class="field full"><label for="txDesc">Descrizione</label><input type="text" id="txDesc" maxlength="200" required></div>
+    <div class="field full"><label for="txCat">Categoria</label><select id="txCat"></select></div>
+  </div>
+  <div class="actions">
+    <button type="button" class="btn danger small left" id="txDel" hidden>Elimina</button>
+    <button type="button" class="btn ghost" id="txCancel">Annulla</button>
+    <button type="submit" class="btn">Salva</button>
+  </div>
+</form></dialog>
+
+<!-- modale import estratto conto -->
+<dialog id="impDlg"><div class="modal glass">
+  <h2>Carica estratto conto</h2>
+  <label class="drop" id="impDrop" for="impFile" tabindex="0">
+    <span class="ic" data-i="upload"></span>
+    <b>Scegli il file o trascinalo qui</b>
+    <span class="faint">PDF, CSV o Excel della tua banca</span>
+  </label>
+  <input type="file" id="impFile" accept=".pdf,.csv,.txt,.xlsx,.xls,application/pdf,text/csv" hidden>
+  <div id="impState"></div>
+  <div class="actions">
+    <button type="button" class="btn ghost" id="impClose">Chiudi</button>
+    <button type="button" class="btn" id="impSave" hidden>Salva movimenti</button>
+  </div>
+</div></dialog>
+
+<!-- modale salute -->
+<dialog id="hlDlg"><form class="modal glass" id="hlForm" method="dialog">
+  <h2>Dati di salute del giorno</h2>
+  <div class="fgrid">
+    <div class="field full"><label for="hlDate">Giorno</label><input type="date" id="hlDate" required></div>
+    <div class="field"><label for="hlSteps">Passi</label><input type="number" id="hlSteps" min="0" step="1" inputmode="numeric"></div>
+    <div class="field"><label for="hlSleep">Sonno (ore)</label><input type="number" id="hlSleep" min="0" max="24" step="0.25" inputmode="decimal"></div>
+    <div class="field"><label for="hlHr">Battito a riposo (bpm)</label><input type="number" id="hlHr" min="20" max="250" step="1" inputmode="numeric"></div>
+    <div class="field"><label for="hlWeight">Peso (kg)</label><input type="number" id="hlWeight" min="20" max="400" step="0.1" inputmode="decimal"></div>
+  </div>
+  <div class="actions"><button type="button" class="btn ghost" id="hlCancel">Annulla</button><button type="submit" class="btn">Salva</button></div>
+</form></dialog>
+
+<!-- modale import salute -->
+<dialog id="hiDlg"><div class="modal glass">
+  <h2>Importa da Samsung Health</h2>
+  <label class="drop" id="hiDrop" for="hiFile" tabindex="0">
+    <span class="ic" data-i="upload"></span>
+    <b>Scegli i file dell'esportazione</b>
+    <span class="faint">Più file .csv insieme, oppure lo .zip</span>
+  </label>
+  <input type="file" id="hiFile" accept=".csv,.zip,text/csv,application/zip" multiple hidden>
+  <div id="hiState" class="muted" style="font-size:13px">Vengono letti passi, sonno, battito e peso. Gli altri file vengono ignorati.</div>
+  <div class="actions"><button type="button" class="btn ghost" id="hiClose">Chiudi</button></div>
+</div></dialog>
+
+<div class="toast glass" id="toast" hidden></div>
+
+<script>
+// Vetro PC: le capacità della pagina arrivano da vetro-cloud.js (Firebase + Google Calendar)
+(() => { const p = {}, r = {};
+  const get = n => p[n] || (p[n] = new Promise(res => { r[n] = res; }));
+  window.__vetro = { resolve: (n, v) => { get(n); r[n](v); } };
+  window.claude = { use: get };
+})();
+</script>
+<script type="module" src="vetro-cloud.js"></script>
+<script>
+(() => {
+'use strict';
+/* ---------- utilità ---------- */
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad = n => String(n).padStart(2,'0');
+const ymd = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const ym = d => ymd(d).slice(0,7);
+const parseYmd = s => { const [y,m,d] = s.split('-').map(Number); return new Date(y, m-1, d); };
+const addDays = (d,n) => { const x = new Date(d); x.setDate(x.getDate()+n); return x; };
+const localIso = d => `${ymd(d)}T${pad(d.getHours())}:${pad(d.getMinutes())}:00`;
+const eur = n => (Number(n)||0).toLocaleString('it-IT',{style:'currency',currency:'EUR'});
+const eur0 = n => (Number(n)||0).toLocaleString('it-IT',{style:'currency',currency:'EUR',maximumFractionDigits:0});
+const intf = n => Math.round(n).toLocaleString('it-IT');
+const hm = d => d.toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'});
+const longDay = d => d.toLocaleDateString('it-IT',{weekday:'long',day:'numeric',month:'long'});
+const shortDay = d => d.toLocaleDateString('it-IT',{weekday:'short',day:'numeric',month:'short'});
+const uid8 = () => Math.random().toString(36).slice(2,10) + Date.now().toString(36).slice(-4);
+const ICONS = {
+  cal:'<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',
+  euro:'<path d="M4 10h12"/><path d="M4 14h9"/><path d="M19 6a7.7 7.7 0 0 0-5.2-2A7.9 7.9 0 0 0 6 12c0 4.4 3.5 8 7.8 8 2 0 3.8-.8 5.2-2"/>',
+  heart:'<path d="M19 14c1.5-1.5 3-3.2 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.8 0-3 .5-4.5 2-1.5-1.5-2.7-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4 3 5.5l7 7Z"/>',
+  phone:'<rect x="5" y="2" width="14" height="20" rx="2"/><path d="M12 18h.01"/>',
+  mail:'<rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/>',
+  lock:'<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
+  upload:'<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5"/><path d="M12 3v12"/>',
+  up:'<path d="M12 19V5M5 12l7-7 7 7"/>', down:'<path d="M12 5v14M19 12l-7 7-7-7"/>',
+  wallet:'<path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/>',
+  piggy:'<path d="M19 5c-1.5 0-2.8 1.4-3 2-3.5-1.5-11-.3-11 5 0 1.8 0 3 2 4.5V20h4v-2h3v2h4v-4c1-.5 1.7-1 2-2h2v-4h-2c0-1-.5-1.5-1-2V5z"/><path d="M2 9v1c0 1.1.9 2 2 2h1"/>',
+  steps:'<path d="M4 16v-2.4C4 11.5 3 10.5 3 8c0-2.7 1.5-6 4.5-6C9.4 2 10 3.8 10 5.5c0 3.1-2 5.7-2 8.7V16a2 2 0 1 1-4 0Z"/><path d="M20 20v-2.4c0-2.1 1-3.1 1-5.6 0-2.7-1.5-6-4.5-6C14.6 6 14 7.8 14 9.5c0 3.1 2 5.7 2 8.7V20a2 2 0 1 0 4 0Z"/>',
+  moon:'<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>',
+  scale:'<path d="m16 16 3-8 3 8c-.9.7-1.9 1-3 1s-2.1-.3-3-1Z"/><path d="m2 16 3-8 3 8c-.9.7-1.9 1-3 1s-2.1-.3-3-1Z"/><path d="M7 21h10M12 3v18M3 7h2c2 0 5-1 7-2 2 1 5 2 7 2h2"/>',
+  clock:'<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>'
+};
+const svg = (k,s=18) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICONS[k]||''}</svg>`;
+document.querySelectorAll('[data-i]').forEach(el => el.innerHTML = svg(el.dataset.i, el.closest('.empty') ? 22 : 18));
+let toastT;
+function toast(msg){ const t=$('toast'); t.textContent=msg; t.hidden=false; clearTimeout(toastT); toastT=setTimeout(()=>t.hidden=true,3800); }
+function emptyBox(icon, text, btn){ return `<div class="empty"><span class="ic">${svg(icon,22)}</span><p>${text}</p>${btn||''}</div>`; }
+const store = { get(k){ try{return localStorage.getItem(k);}catch{return null;} }, set(k,v){ try{localStorage.setItem(k,v);}catch{} } };
+let deviceId = store.get('pv-device'); if(!deviceId){ deviceId = uid8(); store.set('pv-device', deviceId); }
+
+const CATS = ['Casa e bollette','Spesa','Trasporti e auto','Ristoranti e bar','Salute','Svago e viaggi','Abbonamenti','Shopping','Istruzione','Lavoro e SRL','Tasse e commissioni','Trasferimenti','Stipendio e entrate','Altro'];
+
+/* ---------- stato ---------- */
+const S = {
+  db:null, uid:null, base:null, mcp:null, sample:null,
+  docs:{},              // documenti privati, per id
+  gEvents:{},           // calId -> eventi normalizzati
+  gErr:null, gLoading:false,
+  calMonth:new Date(new Date().getFullYear(), new Date().getMonth(), 1),
+  selDay:ymd(new Date()), finMonth:ym(new Date()), txQuery:''
+};
+const profile = () => S.docs.profile || {};
+const gConnected = () => !!profile().google;
+const gCalsSel = () => profile().gcals && profile().gcals.length ? profile().gcals : [{id:'primary', name:'Principale'}];
+
+/* ---------- scrittura su db: una alla volta per documento ---------- */
+const queues = {};
+function writeDoc(id, data){
+  if(!S.db){ toast('Apri il planner da claude.ai per salvare.'); return Promise.reject(new Error('no db')); }
+  const ref = S.db.collection(S.base).doc(id);
+  const p = (queues[id] || Promise.resolve()).then(() => ref.set(data));
+  queues[id] = p.catch(()=>{});
+  return p.catch(e => { toast(e && e.code === 'quota_exceeded' ? 'Spazio pieno: cancella dati vecchi per salvarne di nuovi.' : 'Salvataggio non riuscito, riprova.'); throw e; });
+}
+function delDoc(id){ if(!S.db) return Promise.resolve(); const p=(queues[id]||Promise.resolve()).then(()=>S.db.collection(S.base).doc(id).delete()); queues[id]=p.catch(()=>{}); return p; }
+const clone = o => JSON.parse(JSON.stringify(o || {}));
+async function setProfile(patch){ await writeDoc('profile', {...clone(profile()), ...patch}); }
+
+/* ---------- sincronizzazione ---------- */
+function setSync(s, txt){ $('sync').dataset.s = s; $('syncTxt').textContent = txt; }
+let lastSyncSeen = null;
+async function boot(){
+  if(!window.claude || !window.claude.use){ setSync('off','Non collegato'); $('noDb').hidden=false; renderAll(); return; }
+  const [user, db] = await Promise.all([claude.use('user'), claude.use('db')]);
+  const uid = user ? await user.id() : null;
+  if(!db || !uid){ setSync('off','Non salvato'); $('noDb').hidden=false; renderAll(); return; }
+  S.db = db; S.uid = uid; S.base = 'data/users/' + uid;
+  let firstOk = false;
+  const timer = setTimeout(()=>{ if(!firstOk) setSync('off','Non raggiungibile'); }, 10000);
+  db.collection(S.base).onSnapshot(snap => {
+    const next = {};
+    snap.docs.forEach(d => { if(d.exists) next[d.id] = d.data(); });
+    S.docs = next;
+    if(!snap.metadata.fromCache){ firstOk = true; clearTimeout(timer); }
+    setSync(snap.metadata.hasPendingWrites ? 'wait' : (firstOk ? 'ok' : 'wait'), snap.metadata.hasPendingWrites ? 'Salvataggio…' : (firstOk ? 'Sincronizzato' : 'Connessione…'));
+    // un altro dispositivo ha cambiato Google Calendar: rileggi subito
+    const sy = next.sync;
+    if(sy && sy.gcal && sy.by !== deviceId && sy.gcal !== lastSyncSeen && S.mcp){ S.mcp.invalidate('Google Calendar','list_events').catch(()=>{}); }
+    if(sy) lastSyncSeen = sy.gcal;
+    ensureWatches();
+    renderAll();
+  }, err => { clearTimeout(timer); setSync('off', err && err.code === 'revoked' ? 'Accesso revocato' : 'Sincronizzazione interrotta'); });
+  claude.use('mcp').then(m => { S.mcp = m; ensureWatches(); renderAll(); });
+  claude.use('sample').then(s => { S.sample = s; });
+}
+async function bumpGoogle(){ if(S.mcp) S.mcp.invalidate('Google Calendar','list_events').catch(()=>{}); try{ await writeDoc('sync', {gcal: Date.now(), by: deviceId}); }catch{} }
+
+/* ---------- Google Calendar ---------- */
+let watches = {}; let watchKey = '';
+function calRange(){
+  const first = S.calMonth; const gs = addDays(first, -((first.getDay()+6)%7));
+  const ge = addDays(gs, 42); const today = new Date(); today.setHours(0,0,0,0);
+  const start = gs < today ? gs : today; const end8 = addDays(today, 9);
+  return {start, end: ge > end8 ? ge : end8};
+}
+function normG(e, cal){
+  const allDay = !!(e.start && e.start.date && !e.start.dateTime);
+  const start = allDay ? parseYmd(e.start.date) : new Date(e.start && e.start.dateTime);
+  let end = allDay ? parseYmd((e.end && e.end.date) || e.start.date) : new Date((e.end && e.end.dateTime) || e.start.dateTime);
+  if(isNaN(start)) return null; if(isNaN(end)) end = start;
+  return {src:'g', cal:cal.id, calName:cal.name, id:String(e.id||''), title:String(e.summary||'(senza titolo)'), start, end, allDay,
+    location:String(e.location||''), notes:String(e.description||'').replace(/<[^>]*>/g,' ').trim(), recurring:!!e.recurringEventId};
+}
+function ensureWatches(){
+  if(!S.mcp || !gConnected()){ Object.values(watches).forEach(u=>u()); watches={}; watchKey=''; S.gEvents={}; return; }
+  const {start,end} = calRange(); const cals = gCalsSel();
+  const key = cals.map(c=>c.id).join('|') + '@' + ymd(start) + '>' + ymd(end);
+  if(key === watchKey) return;
+  Object.values(watches).forEach(u=>u()); watches = {}; S.gEvents = {}; watchKey = key; S.gLoading = true; S.gErr = null;
+  cals.forEach(cal => {
+    const input = {startTime: localIso(start), endTime: localIso(end), pageSize: 250, orderBy: 'startTime'};
+    if(cal.id !== 'primary') input.calendarId = cal.id;
+    watches[cal.id] = S.mcp.watchTool('Google Calendar','list_events', input, ev => {
+      if(ev.type === 'data'){
+        const p = ev.result.payload || {};
+        S.gEvents[cal.id] = (Array.isArray(p.events) ? p.events : []).filter(e => e.status !== 'cancelled').map(e => normG(e, cal)).filter(Boolean);
+        S.gLoading = false; S.gErr = null;
+      } else {
+        const c = ev.error && ev.error.code;
+        if(['needs_reauth','server_not_connected','blocked_by_policy','approval_required','not_in_manifest','selection_required'].includes(c)) delete S.gEvents[cal.id];
+        S.gErr = c || 'upstream_error'; S.gLoading = false;
+      }
+      renderCalendarish();
+    }, {refetchInterval: 60000});
+  });
+}
+function gErrText(code){
+  return ({needs_reauth:'L\'accesso a Google Calendar va rinnovato: tocca "Collega Google Calendar" in Collegamenti.',
+    server_not_connected:'Google Calendar non è collegato: tocca "Collega Google Calendar" in Collegamenti.',
+    approval_required:'Serve il tuo permesso: tocca "Collega Google Calendar" in Collegamenti.',
+    not_in_manifest:'Hai negato l\'accesso a Google Calendar per questa pagina. Puoi riattivarlo dal menu Permessi della pagina.',
+    blocked_by_policy:'La tua organizzazione blocca Google Calendar.',
+    selection_required:'Scegli quale Google Calendar usare nel riquadro che claude.ai ti mostra.',
+    server_unavailable:'Google Calendar non risponde in questo momento. Riprovo tra poco.'})[code] || 'Non riesco a leggere Google Calendar in questo momento.';
+}
+async function gConnect(){
+  if(!S.mcp){ toast('Apri il planner da claude.ai per collegare Google.'); return; }
+  $('gConnect').disabled = true; $('gConnect').textContent = 'Collegamento…';
+  try{
+    const r = await S.mcp.callTool('Google Calendar','list_calendars',{pageSize:100});
+    const list = ((r.payload||{}).calendars||[]).map(c=>({id:String(c.id), name:String(c.summary||c.id)}));
+    S.gCalList = list;
+    const keep = profile().gcals && profile().gcals.length ? profile().gcals : [{id:'primary', name:'Principale'}];
+    await setProfile({google:true, gcals:keep});
+    toast('Google Calendar collegato.');
+  }catch(e){ toast(gErrText(e && e.code)); }
+  finally{ $('gConnect').disabled = false; $('gConnect').textContent = gConnected() ? 'Aggiorna elenco calendari' : 'Collega Google Calendar'; renderConns(); }
+}
+
+/* ---------- eventi: unione ---------- */
+function localEvents(){
+  const items = (S.docs['ev-local'] && S.docs['ev-local'].items) || [];
+  return items.map(e => ({src:'p', id:e.id, title:e.title, allDay:!!e.allDay, start: e.allDay ? parseYmd(e.date) : new Date(e.start), end: e.allDay ? addDays(parseYmd(e.date),1) : new Date(e.end), location:e.location||'', notes:e.notes||'', calName:'Planner'})).filter(e=>!isNaN(e.start));
+}
+function allEvents(){ return [...Object.values(S.gEvents).flat(), ...localEvents()].sort((a,b)=>a.start-b.start); }
+function eventsOn(dayStr, evs){
+  const d0 = parseYmd(dayStr), d1 = addDays(d0,1);
+  return evs.filter(e => e.allDay ? (e.start < d1 && e.end > d0) : (e.start < d1 && (e.end > d0 || +e.start === +d0)));
+}
+function evRow(e, showDay){
+  const when = e.allDay ? 'Tutto il giorno' : `${hm(e.start)}–${hm(e.end)}`;
+  const meta = [showDay ? shortDay(e.start) : '', when, e.location, e.calName].filter(Boolean).map(esc).join(' · ');
+  return `<div class="item click" role="button" tabindex="0" data-ev="${esc(e.src)}|${esc(e.cal||'')}|${esc(e.id)}"><span class="bar-src ${e.src==='g'?'g':''}"></span><div style="min-width:0"><div class="tt">${esc(e.title)}</div><div class="meta">${meta}</div></div><span class="faint">${e.recurring?'↻':''}</span></div>`;
+}
+function findEv(key){ const [src,cal,id] = key.split('|'); return allEvents().find(e => e.src===src && e.id===id && (src!=='g' || e.cal===cal)); }
+
+/* ---------- vista OGGI ---------- */
+function renderToday(){
+  const now = new Date(); const h = now.getHours();
+  $('greet').textContent = h < 13 ? 'Buongiorno, Antonio' : h < 18 ? 'Buon pomeriggio, Antonio' : 'Buonasera, Antonio';
+  $('todayLabel').textContent = longDay(now);
+  const evs = allEvents(); const today = eventsOn(ymd(now), evs);
+  const hasAny = gConnected() || Object.keys(S.docs).some(k => k.startsWith('tx-') || k.startsWith('hl-') || k === 'ev-local');
+  $('onboard').hidden = hasAny;
+  const tx = txOfMonth(ym(now)); const inc = tx.filter(t=>t.amount>0).reduce((a,t)=>a+t.amount,0), out = -tx.filter(t=>t.amount<0).reduce((a,t)=>a+t.amount,0);
+  const hl = healthDays(); const lastH = hl.length ? hl[hl.length-1] : null;
+  const next = evs.filter(e => e.start > now)[0];
+  const cards = [
+    {t:'Eventi oggi', v: today.length ? String(today.length) : '—', s: today.length ? (today.length===1?'1 impegno':'impegni in agenda') : 'Nessun impegno', i:'cal', g:'var(--blob1)'},
+    {t:'Prossimo', v: next ? (next.allDay ? shortDay(next.start) : hm(next.start)) : '—', s: next ? next.title : 'Niente in programma', i:'clock', g:'var(--accent)'},
+    {t:'Saldo del mese', v: tx.length ? eur0(inc-out) : '—', s: tx.length ? `${eur0(inc)} entrate · ${eur0(out)} uscite` : 'Nessun movimento', i:'wallet', g:'var(--blob2)'},
+    {t:'Passi', v: lastH && lastH.steps != null ? intf(lastH.steps) : '—', s: lastH ? (lastH.date === ymd(now) ? 'oggi' : 'ultimo dato: ' + shortDay(parseYmd(lastH.date))) : 'Nessun dato di salute', i:'steps', g:'var(--blob3)'}
+  ];
+  $('todayStats').innerHTML = cards.map(statCard).join('');
+  $('todayAgenda').innerHTML = today.length ? today.map(e=>evRow(e,false)).join('') : emptyBox('cal', gConnected() ? 'Oggi non hai impegni.' : 'Collega Google Calendar per vedere qui i tuoi impegni.');
+  const w0 = addDays(new Date(now.getFullYear(),now.getMonth(),now.getDate()),1), w1 = addDays(w0,7);
+  const week = evs.filter(e => e.start >= w0 && e.start < w1).slice(0,12);
+  $('weekAgenda').innerHTML = week.length ? week.map(e=>evRow(e,true)).join('') : emptyBox('cal','Nessun evento nei prossimi 7 giorni.');
+}
+function statCard(c){ return `<article class="stat glass" style="--g:${c.g}"><div class="top"><span class="t">${esc(c.t)}</span><span class="ic">${svg(c.i)}</span></div><div class="v">${esc(c.v)}</div><div class="s">${esc(c.s)}</div></article>`; }
+
+/* ---------- vista CALENDARIO ---------- */
+const DOW = ['lun','mar','mer','gio','ven','sab','dom'];
+$('calDow').innerHTML = DOW.map(d=>`<div class="dow">${d}</div>`).join('');
+function renderCalendar(){
+  const first = S.calMonth; $('calTitle').textContent = first.toLocaleDateString('it-IT',{month:'long',year:'numeric'});
+  const gs = addDays(first, -((first.getDay()+6)%7)); const evs = allEvents(); const todayS = ymd(new Date());
+  let html = '';
+  for(let i=0;i<42;i++){
+    const d = addDays(gs,i), ds = ymd(d), list = eventsOn(ds, evs);
+    const cls = ['day', d.getMonth()!==first.getMonth()?'out':'', ds===todayS?'today':'', ds===S.selDay?'sel':''].filter(Boolean).join(' ');
+    html += `<button class="${cls}" data-day="${ds}" aria-label="${esc(longDay(d))}, ${list.length} eventi"><span class="n">${d.getDate()}</span>`
+      + list.slice(0,3).map(e=>`<span class="chipev ${e.src==='g'?'g':''}">${esc(e.allDay?'':hm(e.start)+' ')}${esc(e.title)}</span>`).join('')
+      + (list.length>3?`<span class="more">+${list.length-3}</span>`:'')
+      + `<span class="dots">${list.slice(0,4).map(e=>`<i class="${e.src==='g'?'g':''}"></i>`).join('')}</span></button>`;
+  }
+  $('calGrid').innerHTML = html;
+  $('calStatus').textContent = !gConnected() ? 'Google Calendar non collegato: vedi solo gli eventi del Planner.' : S.gErr ? gErrText(S.gErr) : S.gLoading ? 'Leggo Google Calendar…' : 'Google Calendar aggiornato. Le modifiche da altri dispositivi arrivano subito.';
+  const sd = parseYmd(S.selDay); $('dayTitle').textContent = longDay(sd).replace(/^./, c=>c.toUpperCase());
+  const dl = eventsOn(S.selDay, evs);
+  $('dayList').innerHTML = dl.length ? dl.map(e=>evRow(e,false)).join('') : emptyBox('cal','Nessun evento in questo giorno.');
+}
+$('calGrid').addEventListener('click', e => { const b = e.target.closest('[data-day]'); if(!b) return; S.selDay = b.dataset.day; renderCalendar(); });
+$('calPrev').onclick = () => { S.calMonth = new Date(S.calMonth.getFullYear(), S.calMonth.getMonth()-1, 1); ensureWatches(); renderCalendar(); };
+$('calNext').onclick = () => { S.calMonth = new Date(S.calMonth.getFullYear(), S.calMonth.getMonth()+1, 1); ensureWatches(); renderCalendar(); };
+$('calToday').onclick = () => { const n=new Date(); S.calMonth = new Date(n.getFullYear(), n.getMonth(), 1); S.selDay = ymd(n); ensureWatches(); renderCalendar(); };
+
+/* ---------- modale evento ---------- */
+let editing = null; let delArmed = false;
+function openEv(ev, day){
+  editing = ev || null; delArmed = false;
+  $('evDlgTitle').textContent = ev ? 'Modifica evento' : 'Nuovo evento';
+  const cals = [];
+  if(gConnected()) gCalsSel().forEach(c => cals.push({v:'g:'+c.id, l:'Google · '+c.name}));
+  cals.push({v:'p', l:'Planner (solo qui)'});
+  $('evCal').innerHTML = cals.map(c=>`<option value="${esc(c.v)}">${esc(c.l)}</option>`).join('');
+  $('evCal').disabled = !!ev;
+  const s = ev ? ev.start : new Date(); const d = day ? parseYmd(day) : s;
+  $('evTitle').value = ev ? ev.title : ''; $('evDate').value = ymd(ev ? ev.start : d);
+  $('evAll').checked = ev ? ev.allDay : false;
+  $('evStart').value = ev && !ev.allDay ? hm(ev.start) : '09:00'; $('evEnd').value = ev && !ev.allDay ? hm(ev.end) : '10:00';
+  $('evWhere').value = ev ? ev.location : ''; $('evNotes').value = ev ? ev.notes : '';
+  if(ev) $('evCal').value = ev.src==='g' ? 'g:'+ev.cal : 'p';
+  $('evDel').hidden = !ev; $('evDel').textContent = 'Elimina'; $('evMsg').textContent = ev && ev.recurring ? 'Evento ricorrente: le modifiche valgono solo per questa data.' : '';
+  syncTimes(); $('evDlg').showModal(); $('evTitle').focus();
+}
+function syncTimes(){ document.querySelectorAll('.evTime').forEach(el => el.hidden = $('evAll').checked); }
+$('evAll').onchange = syncTimes;
+$('evCancel').onclick = () => $('evDlg').close();
+$('evForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const title = $('evTitle').value.trim(); const date = $('evDate').value; if(!title || !date) return;
+  const allDay = $('evAll').checked; const st = $('evStart').value || '09:00'; let en = $('evEnd').value || st;
+  if(!allDay && en <= st){ $('evMsg').textContent = 'L\'ora di fine deve essere dopo l\'inizio.'; return; }
+  const start = allDay ? `${date}T00:00:00` : `${date}T${st}:00`;
+  const end = allDay ? `${ymd(addDays(parseYmd(date),1))}T00:00:00` : `${date}T${en}:00`;
+  const target = $('evCal').value; const loc = $('evWhere').value.trim(), notes = $('evNotes').value.trim();
+  $('evSave').disabled = true; $('evMsg').textContent = 'Salvataggio…';
+  try{
+    if(target === 'p'){
+      const items = clone(S.docs['ev-local']).items || [];
+      const rec = {id: editing ? editing.id : uid8(), title, allDay, date, start: allDay ? null : start, end: allDay ? null : end, location:loc, notes};
+      const i = items.findIndex(x=>x.id===rec.id); if(i>=0) items[i]=rec; else items.push(rec);
+      await writeDoc('ev-local', {items});
+    } else {
+      if(!S.mcp) throw {code:'capability_disabled'};
+      const calId = target.slice(2);
+      const input = {summary:title, startTime:start, endTime:end, allDay, location:loc, description:notes};
+      if(calId !== 'primary') input.calendarId = calId;
+      if(editing){ input.eventId = editing.id; await S.mcp.callTool('Google Calendar','update_event', input); }
+      else await S.mcp.callTool('Google Calendar','create_event', input);
+      await bumpGoogle();
+    }
+    $('evDlg').close(); toast(editing ? 'Evento aggiornato.' : 'Evento creato.');
+  }catch(err){
+    const c = err && err.code;
+    $('evMsg').textContent = (c==='server_unavailable'||c==='upstream_error') ? 'Google non ha risposto: l\'evento potrebbe essere stato salvato comunque. Controlla il calendario prima di riprovare.' : c==='tool_error' ? 'Google ha rifiutato la modifica: ' + String(err.message||'').slice(0,160) : gErrText(c);
+  }finally{ $('evSave').disabled = false; }
+});
+$('evDel').onclick = async () => {
+  if(!editing) return;
+  if(!delArmed){ delArmed = true; $('evDel').textContent = 'Conferma eliminazione'; $('evMsg').textContent = editing.src==='g' ? 'L\'evento verrà eliminato anche da Google Calendar e dal Calendario Samsung.' : ''; return; }
+  $('evDel').disabled = true;
+  try{
+    if(editing.src === 'p'){ const items = (clone(S.docs['ev-local']).items||[]).filter(x=>x.id!==editing.id); await writeDoc('ev-local',{items}); }
+    else { const input = {eventId: editing.id}; if(editing.cal !== 'primary') input.calendarId = editing.cal; await S.mcp.callTool('Google Calendar','delete_event', input); await bumpGoogle(); }
+    $('evDlg').close(); toast('Evento eliminato.');
+  }catch(err){ $('evMsg').textContent = err && err.code==='tool_error' ? 'Google non ha eliminato l\'evento.' : gErrText(err && err.code); }
+  finally{ $('evDel').disabled = false; }
+};
+document.addEventListener('click', e => { const it = e.target.closest('[data-ev]'); if(it){ const ev = findEv(it.dataset.ev); if(ev) openEv(ev); } });
+document.addEventListener('keydown', e => { if((e.key==='Enter'||e.key===' ') && e.target.matches('[data-ev]')){ e.preventDefault(); const ev = findEv(e.target.dataset.ev); if(ev) openEv(ev); } });
+$('addEv').onclick = () => openEv(null, S.selDay);
+$('addEvDay').onclick = () => openEv(null, S.selDay);
+$('addEvToday').onclick = () => openEv(null, ymd(new Date()));
+
+/* ---------- ECONOMIA ---------- */
+function txOfMonth(m){ return ((S.docs['tx-'+m] && S.docs['tx-'+m].items) || []).slice().sort((a,b)=>b.date.localeCompare(a.date)); }
+function txMonths(){ const set = new Set(Object.keys(S.docs).filter(k=>k.startsWith('tx-')).map(k=>k.slice(3))); set.add(ym(new Date())); return [...set].sort().reverse(); }
+function monthLabel(m){ const [y,mm] = m.split('-').map(Number); return new Date(y,mm-1,1).toLocaleDateString('it-IT',{month:'long',year:'numeric'}); }
+function renderEconomy(){
+  const months = txMonths(); if(!months.includes(S.finMonth)) S.finMonth = months[0];
+  $('monthSel').innerHTML = months.map(m=>`<option value="${m}" ${m===S.finMonth?'selected':''}>${esc(monthLabel(m))}</option>`).join('');
+  const tx = txOfMonth(S.finMonth);
+  const inc = tx.filter(t=>t.amount>0).reduce((a,t)=>a+t.amount,0), out = -tx.filter(t=>t.amount<0).reduce((a,t)=>a+t.amount,0);
+  const rate = inc > 0 ? Math.round((inc-out)/inc*100) : null;
+  $('finStats').innerHTML = [
+    {t:'Entrate', v: tx.length?eur(inc):'—', s: tx.filter(t=>t.amount>0).length + ' movimenti', i:'up', g:'var(--blob3)'},
+    {t:'Uscite', v: tx.length?eur(out):'—', s: tx.filter(t=>t.amount<0).length + ' movimenti', i:'down', g:'var(--blob2)'},
+    {t:'Saldo', v: tx.length?eur(inc-out):'—', s: monthLabel(S.finMonth), i:'wallet', g:'var(--blob1)'},
+    {t:'Risparmio', v: rate==null?'—':rate+'%', s: 'delle entrate', i:'piggy', g:'var(--accent)'}
+  ].map(statCard).join('');
+  // grafico 6 mesi
+  const [y,mm] = S.finMonth.split('-').map(Number); const ms = [];
+  for(let i=5;i>=0;i--){ const d = new Date(y, mm-1-i, 1); ms.push(ym(d)); }
+  const vals = ms.map(m => { const t = txOfMonth(m); return {m, inc:t.filter(x=>x.amount>0).reduce((a,x)=>a+x.amount,0), out:-t.filter(x=>x.amount<0).reduce((a,x)=>a+x.amount,0)}; });
+  const anyData = vals.some(v=>v.inc||v.out);
+  $('finChart').innerHTML = anyData ? barChart(vals) : emptyBox('euro','Nessun movimento ancora. Carica il primo estratto conto o aggiungi un movimento.', '<button class="btn small" data-act="import">Carica estratto conto</button>');
+  // categorie
+  const byCat = {}; tx.filter(t=>t.amount<0).forEach(t => byCat[t.cat||'Altro'] = (byCat[t.cat||'Altro']||0) - t.amount);
+  const cats = Object.entries(byCat).sort((a,b)=>b[1]-a[1]); const maxC = cats.length ? cats[0][1] : 1;
+  $('finCats').innerHTML = cats.length ? cats.map(([c,v])=>`<div class="cat"><span class="nm">${esc(c)}</span><span class="amt">${eur(v)}</span><div class="track"><i style="width:${(v/maxC*100).toFixed(1)}%"></i></div></div>`).join('') : emptyBox('euro','Le categorie compaiono quando ci sono uscite in questo mese.');
+  // analisi salvata
+  const an = S.docs['an-'+S.finMonth];
+  if(an && an.text && !analysisRunning) $('analysis').innerHTML = `<div class="answer">${esc(an.text)}</div><p class="mono" style="margin:10px 0 0">Analisi del ${esc(new Date(an.at).toLocaleString('it-IT'))}</p>`;
+  else if(!analysisRunning) $('analysis').innerHTML = `<p class="muted" style="margin:0">${tx.length ? 'Claude legge i movimenti del mese e ti dice dove va il denaro, cosa è cambiato e dove puoi risparmiare.' : 'Carica i movimenti del mese per avere un\'analisi delle spese.'}</p>`;
+  $('analyzeBtn').disabled = !tx.length;
+  // tabella
+  const q = S.txQuery.toLowerCase();
+  const rows = tx.filter(t => !q || (t.desc+' '+t.cat).toLowerCase().includes(q));
+  $('txBody').innerHTML = rows.length ? rows.map(t => `<tr><td class="mono">${esc(parseYmd(t.date).toLocaleDateString('it-IT',{day:'2-digit',month:'short'}))}</td><td><div class="desc">${esc(t.desc)}</div></td><td class="hide-s"><span class="pill info">${esc(t.cat||'Altro')}</span></td><td class="r"><span class="amt ${t.amount>0?'in':'out'}">${t.amount>0?'+':''}${eur(t.amount)}</span></td><td class="r"><button class="btn small ghost" data-tx="${esc(t.id)}">Modifica</button></td></tr>`).join('')
+    : `<tr><td colspan="5">${emptyBox('euro', tx.length ? 'Nessun movimento corrisponde alla ricerca.' : 'Nessun movimento in questo mese.')}</td></tr>`;
+  $('bStatus').className = 'pill dot ' + (months.some(m=>txOfMonth(m).some(t=>t.src==='import')) ? 'ok' : 'wait');
+  $('bStatus').textContent = months.some(m=>txOfMonth(m).some(t=>t.src==='import')) ? 'Estratti conto caricati' : 'Nessun estratto conto';
+}
+function barChart(vals){
+  const W=640,H=230,L=56,R=10,T=12,B=28; const mx = niceMax(Math.max(...vals.flatMap(v=>[v.inc,v.out]),1));
+  const y = v => T+(H-T-B)*(1-v/mx); const bw = (W-L-R)/vals.length; let g='';
+  for(let k=0;k<=4;k++){ const v=mx*k/4, yy=y(v); g+=`<line x1="${L}" x2="${W-R}" y1="${yy}" y2="${yy}" stroke="var(--edge-dim)"/><text x="${L-8}" y="${yy+3}" text-anchor="end">${v>=1000?(v/1000).toLocaleString('it-IT')+'k':Math.round(v)}</text>`; }
+  vals.forEach((v,i) => { const x = L+i*bw+bw*0.18, w = bw*0.3;
+    g += `<rect x="${x}" y="${y(v.inc)}" width="${w}" height="${y(0)-y(v.inc)}" rx="4" fill="var(--good)"><title>Entrate ${esc(eur(v.inc))}</title></rect>`;
+    g += `<rect x="${x+w+3}" y="${y(v.out)}" width="${w}" height="${y(0)-y(v.out)}" rx="4" fill="var(--accent)"><title>Uscite ${esc(eur(v.out))}</title></rect>`;
+    const [yy,mm] = v.m.split('-').map(Number); g += `<text x="${L+i*bw+bw/2}" y="${H-8}" text-anchor="middle">${esc(new Date(yy,mm-1,1).toLocaleDateString('it-IT',{month:'short'}))}</text>`; });
+  return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Entrate e uscite degli ultimi 6 mesi">${g}</svg>`;
+}
+function niceMax(v){ const p=Math.pow(10,Math.floor(Math.log10(v))); const m=v/p; return (m<=1?1:m<=2?2:m<=2.5?2.5:m<=5?5:10)*p; }
+$('monthSel').onchange = e => { S.finMonth = e.target.value; renderEconomy(); };
+$('txSearch').oninput = e => { S.txQuery = e.target.value.trim(); renderEconomy(); };
+
+// modale movimento
+let txEditing = null, txSign = -1, txDelArmed = false;
+$('txCat').innerHTML = CATS.map(c=>`<option>${esc(c)}</option>`).join('');
+function setSign(s){ txSign = s; $('txOut').setAttribute('aria-pressed', s<0); $('txIn').setAttribute('aria-pressed', s>0); }
+$('txOut').onclick = () => setSign(-1); $('txIn').onclick = () => { setSign(1); if($('txCat').value==='Altro') $('txCat').value='Stipendio e entrate'; };
+function openTx(t){
+  txEditing = t || null; txDelArmed = false;
+  $('txDlgTitle').textContent = t ? 'Modifica movimento' : 'Nuovo movimento';
+  setSign(t ? Math.sign(t.amount)||-1 : -1);
+  $('txAmount').value = t ? Math.abs(t.amount).toFixed(2) : ''; $('txDate').value = t ? t.date : ymd(new Date());
+  $('txDesc').value = t ? t.desc : ''; $('txCat').value = t ? (CATS.includes(t.cat)?t.cat:'Altro') : 'Altro';
+  $('txDel').hidden = !t; $('txDel').textContent = 'Elimina';
+  $('txDlg').showModal(); $('txAmount').focus();
+}
+$('txCancel').onclick = () => $('txDlg').close();
+$('addTx').onclick = () => openTx(null);
+$('txBody').addEventListener('click', e => { const b = e.target.closest('[data-tx]'); if(!b) return; const t = txOfMonth(S.finMonth).find(x=>x.id===b.dataset.tx); if(t) openTx(t); });
+$('txForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const amt = Math.abs(parseFloat($('txAmount').value)); const date = $('txDate').value; const desc = $('txDesc').value.trim();
+  if(!amt || !date || !desc) return;
+  const rec = {id: txEditing ? txEditing.id : uid8(), date, desc, amount: Math.round(txSign*amt*100)/100, cat: $('txCat').value, src: txEditing ? txEditing.src : 'manuale'};
+  try{
+    if(txEditing && txEditing.date.slice(0,7) !== date.slice(0,7)){ const old = 'tx-'+txEditing.date.slice(0,7); await writeDoc(old, {items:(clone(S.docs[old]).items||[]).filter(x=>x.id!==txEditing.id)}); }
+    const id = 'tx-'+date.slice(0,7); const items = clone(S.docs[id]).items || [];
+    const i = items.findIndex(x=>x.id===rec.id); if(i>=0) items[i]=rec; else items.push(rec);
+    await writeDoc(id, {items}); S.finMonth = date.slice(0,7); $('txDlg').close(); toast('Movimento salvato.');
+  }catch{}
+});
+$('txDel').onclick = async () => {
+  if(!txEditing) return; if(!txDelArmed){ txDelArmed = true; $('txDel').textContent = 'Conferma eliminazione'; return; }
+  const id = 'tx-'+txEditing.date.slice(0,7);
+  try{ await writeDoc(id, {items:(clone(S.docs[id]).items||[]).filter(x=>x.id!==txEditing.id)}); $('txDlg').close(); toast('Movimento eliminato.'); }catch{}
+};
+
+// import estratto conto
+const loaded = {};
+function loadScript(src){ return loaded[src] || (loaded[src] = new Promise((res,rej)=>{ const s=document.createElement('script'); s.src=src; s.onload=res; s.onerror=()=>{ delete loaded[src]; rej(new Error('script')); }; document.head.appendChild(s); })); }
+const PDFJS = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
+async function pdfText(file){
+  await loadScript(PDFJS+'pdf.worker.min.js'); await loadScript(PDFJS+'pdf.min.js');
+  const lib = window.pdfjsLib; lib.GlobalWorkerOptions.workerSrc = PDFJS+'pdf.worker.min.js';
+  const pdf = await lib.getDocument({data: new Uint8Array(await file.arrayBuffer()), isEvalSupported:false}).promise;
+  let out = '';
+  for(let p=1;p<=pdf.numPages;p++){
+    const page = await pdf.getPage(p); const tc = await page.getTextContent();
+    const lines = {}; tc.items.forEach(it => { const yk = Math.round(it.transform[5]); (lines[yk] = lines[yk] || []).push(it); });
+    Object.keys(lines).map(Number).sort((a,b)=>b-a).forEach(k => { out += lines[k].sort((a,b)=>a.transform[4]-b.transform[4]).map(i=>i.str).join(' ').replace(/\s+/g,' ').trim() + '\n'; });
+    out += '\n';
+  }
+  return out;
+}
+async function fileText(file){
+  const n = file.name.toLowerCase();
+  if(n.endsWith('.pdf') || file.type === 'application/pdf') return pdfText(file);
+  if(n.endsWith('.xlsx') || n.endsWith('.xls')){
+    await loadScript('https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js');
+    const wb = XLSX.read(await file.arrayBuffer(), {type:'array', cellDates:true});
+    return wb.SheetNames.map(s => XLSX.utils.sheet_to_csv(wb.Sheets[s], {FS:';', dateNF:'yyyy-mm-dd'})).join('\n\n');
+  }
+  return file.text();
+}
+let pending = [];
+function impState(html){ $('impState').innerHTML = html; }
+async function handleStatement(file){
+  pending = []; $('impSave').hidden = true;
+  if(!file) return;
+  if(file.size > 15*1024*1024){ impState('<p class="muted">Il file supera 15 MB. Esporta solo il mese che ti serve.</p>'); return; }
+  if(!S.sample){ return csvLocal(file); }
+  impState(`<p class="muted">Leggo <b>${esc(file.name)}</b>…</p>`);
+  let text;
+  try{ text = await fileText(file); }catch{ impState('<p class="muted">Non riesco ad aprire questo file. Prova a esportarlo dalla banca in CSV o in Excel.</p>'); return; }
+  text = text.replace(/[ \t]+/g,' ').trim();
+  if(text.length < 40){ impState('<p class="muted">Il file non contiene testo leggibile: forse è una scansione. Esporta l\'estratto conto in CSV o Excel dall\'home banking.</p>'); return; }
+  const chunks = []; const SIZE = 45000; for(let i=0;i<text.length;i+=SIZE) chunks.push(text.slice(i,i+SIZE));
+  if(chunks.length > 6){ impState('<p class="muted">L\'estratto conto è molto lungo. Caricalo un mese alla volta.</p>'); return; }
+  const found = [];
+  try{
+    for(let i=0;i<chunks.length;i++){
+      impState(`<p class="muted">Claude sta leggendo i movimenti${chunks.length>1?` (parte ${i+1} di ${chunks.length})`:''}… Può volerci fino a un minuto.</p>`);
+      const arr = await S.sample.json(
+        'Sei un assistente che estrae i movimenti da un estratto conto bancario italiano.\n'
+        + 'Restituisci SOLO un array JSON. Ogni elemento: {"date":"YYYY-MM-DD","desc":"descrizione breve e pulita (esercente o causale, max 60 caratteri)","amount":numero,"cat":"categoria"}.\n'
+        + 'amount è negativo per le uscite (addebiti, pagamenti, prelievi) e positivo per le entrate (accrediti, stipendi, bonifici ricevuti). Usa il punto come separatore decimale.\n'
+        + 'cat deve essere esattamente una di: ' + CATS.join(', ') + '.\n'
+        + 'Ignora saldi iniziali e finali, totali, intestazioni, righe informative e riepiloghi. Se una data ha solo giorno e mese, deduci l\'anno dal documento.\n'
+        + 'Esempio: [{"date":"2026-11-03","desc":"Esselunga Parma","amount":-54.20,"cat":"Spesa"}]\n\n'
+        + 'TESTO DELL\'ESTRATTO CONTO:\n' + chunks[i], {modelTier:'default'});
+      if(Array.isArray(arr)) found.push(...arr);
+    }
+  }catch(e){
+    const c = e && e.code;
+    impState(`<p class="muted">${c==='not_granted'||c==='sampling_disabled' ? 'Per leggere l\'estratto conto serve il permesso di usare Claude da questa pagina.' : c==='rate_limited' ? 'Hai fatto molte richieste a Claude: riprova tra qualche minuto.' : c==='invalid_json' ? 'Claude non è riuscito a leggere i movimenti in modo ordinato. Riprova, o usa il CSV della banca.' : 'Lettura non riuscita. Riprova tra poco.'}</p>`); return;
+  }
+  const clean = found.map(t => ({date:String(t.date||'').slice(0,10), desc:String(t.desc||'').slice(0,120).trim(), amount:Math.round(Number(t.amount)*100)/100, cat: CATS.includes(t.cat) ? t.cat : 'Altro'}))
+    .filter(t => /^\d{4}-\d{2}-\d{2}$/.test(t.date) && t.desc && isFinite(t.amount) && t.amount !== 0);
+  // togli i doppioni già salvati
+  const key = t => t.date+'|'+t.amount.toFixed(2)+'|'+t.desc.toLowerCase().slice(0,30);
+  const existing = new Set(); Object.keys(S.docs).filter(k=>k.startsWith('tx-')).forEach(k => (S.docs[k].items||[]).forEach(t=>existing.add(key(t))));
+  const seen = new Set(); let dup = 0;
+  pending = clean.filter(t => { const k = key(t); if(existing.has(k) || seen.has(k)){ dup++; return false; } seen.add(k); return true; }).map(t => ({...t, id:uid8(), src:'import'}));
+  if(!pending.length){ impState(`<p class="muted">${clean.length ? 'Questi movimenti sono già tutti nel planner.' : 'Non ho trovato movimenti in questo file.'}</p>`); return; }
+  const inc = pending.filter(t=>t.amount>0).reduce((a,t)=>a+t.amount,0), out = -pending.filter(t=>t.amount<0).reduce((a,t)=>a+t.amount,0);
+  impState(`<p style="margin:0 0 8px"><b>${pending.length} movimenti trovati</b> · entrate ${esc(eur(inc))} · uscite ${esc(eur(out))}${dup?` · ${dup} già presenti, saltati`:''}. Controlla e poi salva.</p>`
+    + `<div class="tbl" style="max-height:300px;overflow:auto"><table><thead><tr><th>Data</th><th>Descrizione</th><th>Categoria</th><th class="r">Importo</th></tr></thead><tbody>`
+    + pending.map(t=>`<tr><td class="mono">${esc(t.date.slice(8)+'/'+t.date.slice(5,7))}</td><td><div class="desc">${esc(t.desc)}</div></td><td>${esc(t.cat)}</td><td class="r"><span class="amt ${t.amount>0?'in':'out'}">${esc(eur(t.amount))}</span></td></tr>`).join('')
+    + `</tbody></table></div>`);
+  $('impSave').hidden = false;
+}
+
+async function csvLocal(file){
+  if(!/\.(csv|txt)$/i.test(file.name)){ impState('<p class="muted">Sul PC per ora si importa solo il CSV: esportalo dall\'home banking.</p>'); return; }
+  const text = (await file.text()).replace(/^﻿/,'');
+  const lines = text.split(/\r?\n/).filter(l=>l.trim());
+  const sep = [';','\t',','].map(s=>[s, lines.slice(0,15).join('').split(s).length]).sort((a,b)=>b[1]-a[1])[0][0];
+  const split = l => { const o=[]; let c='', q=false; for(let i=0;i<l.length;i++){ const ch=l[i]; if(q&&ch==='"'&&l[i+1]==='"'){c+='"';i++;} else if(ch==='"') q=!q; else if(ch===sep&&!q){o.push(c);c='';} else c+=ch; } o.push(c); return o; };
+  const rows = lines.map(split);
+  const hi = rows.findIndex(r => { const j=r.join(' ').toLowerCase(); return j.includes('data') && /importo|dare|avere|uscite|entrate|addebit|accredit|amount/.test(j); });
+  if(hi<0){ impState('<p class="muted">Non trovo le colonne Data e Importo nel CSV.</p>'); return; }
+  const h = rows[hi].map(c=>c.trim().toLowerCase()); const col = (...k) => h.findIndex(c=>k.some(x=>c.includes(x)));
+  const cD = col('data'), cDesc = col('descrizione','causale','operazione','dettagli','description'), cA = col('importo','amount'), cO = col('dare','uscite','addebit'), cI = col('avere','entrate','accredit');
+  const num = s => { if(s==null) return null; let t=String(s).replace(/[€\s ]|EUR/g,''); if(!t) return null; const neg=/^-|^\(.*\)$/.test(t); t=t.replace(/[-+()]/g,''); t = t.lastIndexOf(',')>t.lastIndexOf('.') ? t.replace(/\./g,'').replace(',','.') : t.replace(/,/g,''); const v=parseFloat(t); return isNaN(v)?null:(neg?-v:v); };
+  const date = s => { const t=String(s||'').trim(); let m=t.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2,4})/); if(m){ const y=m[3].length===2?'20'+m[3]:m[3]; return `${y}-${pad(m[2])}-${pad(m[1])}`; } m=t.match(/^(\d{4})-(\d{2})-(\d{2})/); return m?m[0]:null; };
+  const out = [];
+  rows.slice(hi+1).forEach(r => {
+    const d = date(r[cD]); let a = cA>=0 ? num(r[cA]) : (()=>{ const i=num(r[cI]), o=num(r[cO]); return i?Math.abs(i):(o?-Math.abs(o):null); })();
+    const desc = (cDesc>=0 ? r[cDesc] : '').trim().replace(/\s+/g,' ').slice(0,120);
+    if(d && a && desc) out.push({date:d, desc, amount:Math.round(a*100)/100, cat: a>0 ? 'Stipendio e entrate' : 'Altro'});
+  });
+  if(!out.length){ impState('<p class="muted">Non ho trovato movimenti in questo CSV.</p>'); return; }
+  const key = t => t.date+'|'+t.amount.toFixed(2)+'|'+t.desc.toLowerCase().slice(0,30);
+  const have = new Set(); Object.keys(S.docs).filter(k=>k.startsWith('tx-')).forEach(k => (S.docs[k].items||[]).forEach(t=>have.add(key(t))));
+  pending = out.filter(t=>!have.has(key(t))).map(t=>({...t, id:uid8(), src:'import'}));
+  if(!pending.length){ impState('<p class="muted">Questi movimenti sono già tutti nel planner.</p>'); return; }
+  impState(`<p style="margin:0 0 8px"><b>${pending.length} movimenti trovati</b>. Le categorie si possono cambiare dopo, toccando il movimento.</p>`);
+  $('impSave').hidden = false;
+}
+$('impSave').onclick = async () => {
+  if(!pending.length) return; $('impSave').disabled = true;
+  const byM = {}; pending.forEach(t => (byM[t.date.slice(0,7)] = byM[t.date.slice(0,7)] || []).push(t));
+  try{
+    for(const m of Object.keys(byM)){ const id='tx-'+m; await writeDoc(id, {items:[...(clone(S.docs[id]).items||[]), ...byM[m]]}); }
+    toast(`${pending.length} movimenti salvati.`); S.finMonth = Object.keys(byM).sort().pop(); pending = []; $('impDlg').close(); go('economia');
+  }catch{} finally{ $('impSave').disabled = false; }
+};
+function openImport(){ pending=[]; $('impSave').hidden=true; impState(''); $('impFile').value=''; $('impDlg').showModal(); }
+$('importBtn').onclick = openImport; $('impClose').onclick = () => $('impDlg').close();
+$('impFile').onchange = e => handleStatement(e.target.files[0]);
+setupDrop('impDrop', 'impFile', files => handleStatement(files[0]));
+
+// analisi
+let analysisRunning = false;
+$('analyzeBtn').onclick = async () => {
+  if(!S.sample){ toast('L\'analisi con Claude arriverà in una prossima versione.'); return; }
+  const tx = txOfMonth(S.finMonth); if(!tx.length) return;
+  const prevM = ym(new Date(Number(S.finMonth.slice(0,4)), Number(S.finMonth.slice(5,7))-2, 1));
+  const sum = list => { const o={}; list.forEach(t=>{ const c=t.amount>0?'Entrate':(t.cat||'Altro'); o[c]=Math.round(((o[c]||0)+Math.abs(t.amount))*100)/100; }); return o; };
+  const prompt = 'Analizza le mie spese personali del mese di ' + monthLabel(S.finMonth) + '. Scrivi in italiano, tono diretto, testo semplice senza markdown e senza tabelle, massimo 220 parole, in 4 brevi paragrafi: 1) quadro generale (entrate, uscite, saldo); 2) dove va la maggior parte del denaro; 3) cosa è cambiato rispetto al mese precedente, se ci sono dati; 4) due o tre azioni concrete per risparmiare, con cifre. Non dare consigli di investimento.\n\n'
+    + 'Totali per categoria del mese: ' + JSON.stringify(sum(tx)) + '\n'
+    + 'Totali per categoria del mese precedente: ' + JSON.stringify(sum(txOfMonth(prevM))) + '\n'
+    + 'Movimenti del mese (data, descrizione, importo): ' + JSON.stringify(tx.slice(0,400).map(t=>[t.date,t.desc,t.amount]));
+  analysisRunning = true; $('analyzeBtn').disabled = true;
+  $('analysis').innerHTML = '<div class="answer" id="anOut">Claude sta leggendo i tuoi movimenti…</div>';
+  try{
+    const r = await S.sample(prompt, {cache:false, onText: ({text}) => { const o=$('anOut'); if(o) o.textContent = text; }});
+    analysisRunning = false;
+    await writeDoc('an-'+S.finMonth, {text:r.text, at:Date.now()});
+  }catch(e){
+    analysisRunning = false; const c = e && e.code;
+    $('analysis').innerHTML = `<p class="muted" style="margin:0">${c==='not_granted'?'Serve il permesso di usare Claude da questa pagina.':c==='rate_limited'?'Troppe richieste: riprova tra qualche minuto.':'Analisi non riuscita, riprova.'}</p>`;
+  }finally{ analysisRunning = false; $('analyzeBtn').disabled = false; }
+};
+
+/* ---------- SALUTE ---------- */
+function healthDays(){
+  const out = []; Object.keys(S.docs).filter(k=>k.startsWith('hl-')).sort().forEach(k => { const days = S.docs[k].days || {}; Object.keys(days).sort().forEach(d => out.push({date:d, ...days[d]})); });
+  return out;
+}
+function renderHealth(){
+  const all = healthDays(); const by = Object.fromEntries(all.map(d=>[d.date,d]));
+  const today = new Date(); today.setHours(0,0,0,0);
+  const last = (f) => { for(let i=all.length-1;i>=0;i--) if(all[i][f]!=null) return all[i]; return null; };
+  const avg = (f,n) => { const v=[]; for(let i=1;i<=n;i++){ const d = by[ymd(addDays(today,-i+1))]; if(d && d[f]!=null) v.push(d[f]); } return v.length ? v.reduce((a,b)=>a+b,0)/v.length : null; };
+  const ls = last('steps'), lw = last('weight'), lh = last('hr'); const sl7 = avg('sleep',7), st7 = avg('steps',7);
+  $('hlStats').innerHTML = [
+    {t:'Passi', v: ls?intf(ls.steps):'—', s: ls ? (st7!=null?'media 7 giorni '+intf(st7):shortDay(parseYmd(ls.date))) : 'Nessun dato', i:'steps', g:'var(--blob3)'},
+    {t:'Sonno medio', v: sl7!=null ? `${Math.floor(sl7/60)} h ${pad(Math.round(sl7%60))}` : '—', s: 'ultimi 7 giorni', i:'moon', g:'var(--blob1)'},
+    {t:'Battito a riposo', v: lh ? Math.round(lh.hr)+' bpm' : '—', s: lh ? shortDay(parseYmd(lh.date)) : 'Nessun dato', i:'heart', g:'var(--blob2)'},
+    {t:'Peso', v: lw ? lw.weight.toLocaleString('it-IT',{maximumFractionDigits:1})+' kg' : '—', s: lw ? shortDay(parseYmd(lw.date)) : 'Nessun dato', i:'scale', g:'var(--accent)'}
+  ].map(statCard).join('');
+  const days30 = []; for(let i=29;i>=0;i--){ const d = ymd(addDays(today,-i)); days30.push({d, ...(by[d]||{})}); }
+  const hasSteps = days30.some(d=>d.steps!=null), hasSleep = days30.some(d=>d.sleep!=null);
+  const emptyH = emptyBox('heart', all.length ? 'Nessun dato negli ultimi 30 giorni.' : 'Nessun dato di salute. Importa l\'esportazione di Samsung Health o inserisci i valori a mano.', all.length ? '' : '<button class="btn small" data-act="hlImport">Importa da Samsung Health</button>');
+  $('stepsChart').innerHTML = hasSteps ? dayBars(days30, 'steps', v=>intf(v)+' passi', 'var(--blob3)') : emptyH;
+  $('sleepChart').innerHTML = hasSleep ? dayBars(days30, 'sleep', v=>`${Math.floor(v/60)} h ${pad(Math.round(v%60))}`, 'var(--accent)', 60) : emptyH;
+  $('hStatus').className = 'pill dot ' + (all.length ? 'ok' : 'wait'); $('hStatus').textContent = all.length ? `Dati fino al ${parseYmd(all[all.length-1].date).toLocaleDateString('it-IT')}` : 'Nessun dato';
+}
+function dayBars(days, f, fmt, color, div=1){
+  const W=640,H=200,L=44,R=8,T=10,B=24; const mx = niceMax(Math.max(...days.map(d=>(d[f]||0)/div),1));
+  const y = v => T+(H-T-B)*(1-v/mx); const bw = (W-L-R)/days.length; let g='';
+  for(let k=0;k<=4;k++){ const v=mx*k/4, yy=y(v); g+=`<line x1="${L}" x2="${W-R}" y1="${yy}" y2="${yy}" stroke="var(--edge-dim)"/><text x="${L-6}" y="${yy+3}" text-anchor="end">${v>=1000?(v/1000).toLocaleString('it-IT')+'k':(Math.round(v*10)/10).toLocaleString('it-IT')}</text>`; }
+  days.forEach((d,i) => { if(d[f]==null) return; const v = d[f]/div; g += `<rect x="${L+i*bw+bw*0.15}" y="${y(v)}" width="${bw*0.7}" height="${Math.max(0,y(0)-y(v))}" rx="3" fill="${color}"${i===days.length-1?'':' opacity=".8"'}><title>${esc(shortDay(parseYmd(d.d)))}: ${esc(fmt(d[f]))}</title></rect>`; });
+  [0,10,20,29].forEach(i => { g += `<text x="${L+i*bw+bw/2}" y="${H-6}" text-anchor="middle">${esc(parseYmd(days[i].d).toLocaleDateString('it-IT',{day:'numeric',month:'numeric'}))}</text>`; });
+  return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img">${g}</svg>`;
+}
+async function mergeHealth(daysMap){ // {YYYY-MM-DD: {steps,sleep,hr,weight}}
+  const byM = {}; Object.entries(daysMap).forEach(([d,v]) => { (byM[d.slice(0,7)] = byM[d.slice(0,7)] || {})[d] = v; });
+  for(const m of Object.keys(byM).sort()){
+    const id = 'hl-'+m; const cur = clone(S.docs[id]).days || {};
+    Object.entries(byM[m]).forEach(([d,v]) => { cur[d] = {...(cur[d]||{}), ...Object.fromEntries(Object.entries(v).filter(([,x])=>x!=null && isFinite(x)))}; });
+    await writeDoc(id, {days:cur});
+  }
+}
+// inserimento a mano
+$('addHl').onclick = () => { $('hlDate').value = ymd(new Date()); ['hlSteps','hlSleep','hlHr','hlWeight'].forEach(i=>$(i).value=''); $('hlDlg').showModal(); };
+$('hlCancel').onclick = () => $('hlDlg').close();
+$('hlForm').addEventListener('submit', async e => {
+  e.preventDefault(); const d = $('hlDate').value; if(!d) return;
+  const num = id => $(id).value === '' ? null : Number($(id).value);
+  const v = {steps:num('hlSteps'), sleep: num('hlSleep')==null?null:Math.round(num('hlSleep')*60), hr:num('hlHr'), weight:num('hlWeight')};
+  if(Object.values(v).every(x=>x==null)){ toast('Inserisci almeno un valore.'); return; }
+  try{ await mergeHealth({[d]:v}); $('hlDlg').close(); toast('Dati salvati.'); }catch{}
+});
+// import Samsung Health
+function parseCsv(text){
+  const rows = []; let row = [], cur = '', q = false;
+  for(let i=0;i<text.length;i++){ const c = text[i];
+    if(q){ if(c==='"'){ if(text[i+1]==='"'){ cur+='"'; i++; } else q=false; } else cur+=c; }
+    else if(c==='"') q=true; else if(c===','){ row.push(cur); cur=''; } else if(c==='\n'){ row.push(cur.replace(/\r$/,'')); rows.push(row); row=[]; cur=''; } else cur+=c; }
+  if(cur || row.length){ row.push(cur); rows.push(row); }
+  return rows;
+}
+function shDate(v){ // Samsung: "2025-11-26 08:12:33.123" oppure epoch ms
+  if(v==null || v==='') return null; if(/^\d{12,}$/.test(v)) return new Date(Number(v));
+  const m = String(v).match(/^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})/); if(m) return new Date(Date.UTC(+m[1],+m[2]-1,+m[3],+m[4],+m[5]));
+  const d = new Date(v); return isNaN(d) ? null : d;
+}
+function parseShealth(name, text){
+  const n = name.toLowerCase(); let type = null;
+  if(n.includes('step_daily_trend') || n.includes('pedometer_day_summary')) type='steps';
+  else if(/shealth\.sleep\.\d|health\.sleep\.\d|shealth\.sleep\.csv/.test(n) && !n.includes('stage') && !n.includes('combined')) type='sleep';
+  else if(n.includes('heart_rate') && !n.includes('hrv')) type='hr';
+  else if(n.includes('health.weight')) type='weight';
+  if(!type) return null;
+  const rows = parseCsv(text); let h = -1;
+  for(let i=0;i<Math.min(4,rows.length);i++){ if(rows[i].length>3 && rows[i].some(c=>/(start_time|day_time|count|heart_rate|weight|create_time)/.test(c))){ h=i; break; } }
+  if(h<0) return null;
+  const head = rows[h].map(c=>c.trim()); const col = re => head.findIndex(c => re.test(c));
+  const out = {};
+  const put = (d, k, v, mode) => { if(!d || !isFinite(v)) return; const key = ymd(d); const o = out[key] = out[key] || {};
+    if(mode==='max') o[k] = Math.max(o[k]||0, v); else if(mode==='sum') o[k] = (o[k]||0)+v; else if(mode==='avg'){ o['_'+k] = (o['_'+k]||[]); o['_'+k].push(v); } else o[k]=v; };
+  const data = rows.slice(h+1).filter(r=>r.length>=head.length-2);
+  if(type==='steps'){ const cD = col(/(^|\.)day_time$/) >= 0 ? col(/(^|\.)day_time$/) : col(/create_time$/); const cC = col(/(^|\.)(count|step_count)$/);
+    if(cD<0||cC<0) return null; data.forEach(r => { const d = shDate(r[cD]); if(d){ const local = new Date(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()); put(local,'steps',Number(r[cC]),'max'); } }); }
+  if(type==='sleep'){ const cS = col(/start_time$/), cE = col(/end_time$/); if(cS<0||cE<0) return null;
+    data.forEach(r => { const s = shDate(r[cS]), e = shDate(r[cE]); if(s&&e&&e>s){ const min = (e-s)/60000; if(min<20*60) put(e,'sleep',Math.round(min),'sum'); } }); }
+  if(type==='hr'){ const cS = col(/start_time$/), cV = col(/(^|\.)heart_rate$/); if(cS<0||cV<0) return null;
+    data.forEach(r => { const v = Number(r[cV]); if(v>25&&v<230) put(shDate(r[cS]),'hr',v,'avg'); }); }
+  if(type==='weight'){ const cS = col(/start_time$/), cV = col(/(^|\.)weight$/); if(cS<0||cV<0) return null;
+    data.forEach(r => { const v = Number(r[cV]); if(v>20&&v<400) put(shDate(r[cS]),'weight',Math.round(v*10)/10,'last'); }); }
+  Object.values(out).forEach(o => { if(o._hr){ const s = o._hr.slice().sort((a,b)=>a-b); o.hr = Math.round(s[Math.floor(s.length*0.1)]); delete o._hr; } });
+  return {type, days:out};
+}
+async function handleHealthFiles(files){
+  const st = $('hiState'); st.textContent = 'Leggo i file…';
+  const inputs = [];
+  try{
+    for(const f of files){
+      if(f.name.toLowerCase().endsWith('.zip')){
+        await loadScript('https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js');
+        const z = await JSZip.loadAsync(await f.arrayBuffer());
+        for(const p of Object.keys(z.files)){ if(p.toLowerCase().endsWith('.csv') && /step_daily_trend|pedometer_day_summary|sleep|heart_rate|health\.weight/.test(p.toLowerCase())) inputs.push({name:p.split('/').pop(), text: await z.files[p].async('string')}); }
+      } else inputs.push({name:f.name, text: await f.text()});
+    }
+  }catch{ st.textContent = 'Non riesco ad aprire questi file.'; return; }
+  const merged = {}; const types = new Set();
+  inputs.forEach(i => { const r = parseShealth(i.name, i.text); if(!r) return; types.add(r.type);
+    Object.entries(r.days).forEach(([d,v]) => { merged[d] = {...(merged[d]||{}), ...v}; }); });
+  const n = Object.keys(merged).length;
+  if(!n){ st.textContent = 'Non ho trovato passi, sonno, battito o peso in questi file. Scegli i file .csv della cartella Samsung Health.'; return; }
+  const names = {steps:'passi', sleep:'sonno', hr:'battito', weight:'peso'};
+  st.textContent = `Salvo ${n} giorni (${[...types].map(t=>names[t]).join(', ')})…`;
+  try{ await mergeHealth(merged); st.textContent = `Fatto: ${n} giorni importati.`; toast('Dati di Samsung Health importati.'); }catch{ st.textContent = 'Salvataggio non riuscito.'; }
+}
+function openHi(){ $('hiFile').value=''; $('hiState').textContent='Vengono letti passi, sonno, battito e peso. Gli altri file vengono ignorati.'; $('hiDlg').showModal(); }
+$('hlImportBtn').onclick = openHi; $('hiClose').onclick = () => $('hiDlg').close();
+$('hiFile').onchange = e => handleHealthFiles([...e.target.files]);
+setupDrop('hiDrop', 'hiFile', files => handleHealthFiles([...files]));
+
+function setupDrop(zoneId, inputId, cb){
+  const z = $(zoneId);
+  z.addEventListener('keydown', e => { if(e.key==='Enter'||e.key===' '){ e.preventDefault(); $(inputId).click(); } });
+  ['dragenter','dragover'].forEach(t => z.addEventListener(t, e => { e.preventDefault(); z.classList.add('over'); }));
+  ['dragleave','drop'].forEach(t => z.addEventListener(t, e => { e.preventDefault(); z.classList.remove('over'); }));
+  z.addEventListener('drop', e => { if(e.dataTransfer.files.length) cb(e.dataTransfer.files); });
+}
+
+/* ---------- COLLEGAMENTI ---------- */
+function renderConns(){
+  const on = gConnected();
+  $('gStatus').className = 'pill dot ' + (on ? (S.gErr ? 'ko' : 'ok') : 'wait');
+  $('gStatus').textContent = on ? (S.gErr ? 'Da ricollegare' : 'Collegato') : 'Non collegato';
+  $('gConnect').textContent = on ? 'Aggiorna elenco calendari' : 'Collega Google Calendar';
+  $('gDisconnect').hidden = !on;
+  const list = S.gCalList || (on ? gCalsSel() : []);
+  const sel = new Set(gCalsSel().map(c=>c.id));
+  $('gCals').innerHTML = on ? `<span class="eyebrow">Calendari da mostrare</span>` + [{id:'primary',name:'Principale'}, ...list.filter(c=>c.id!=='primary' && !/@gmail\.com$/.test(c.id))]
+    .filter((c,i,a)=>a.findIndex(x=>x.id===c.id)===i)
+    .map(c=>`<label class="check"><input type="checkbox" data-cal="${esc(c.id)}" data-name="${esc(c.name)}" ${sel.has(c.id)?'checked':''}> ${esc(c.name)}</label>`).join('') : '';
+}
+$('gConnect').onclick = gConnect;
+$('gDisconnect').onclick = async () => { try{ await setProfile({google:false}); toast('Google Calendar scollegato dal planner.'); }catch{} };
+$('gCals').addEventListener('change', async e => {
+  const boxes = [...$('gCals').querySelectorAll('[data-cal]')].filter(b=>b.checked).map(b=>({id:b.dataset.cal, name:b.dataset.name}));
+  try{ await setProfile({gcals: boxes.length ? boxes : [{id:'primary',name:'Principale'}]}); }catch{}
+});
+$('wipeBtn').onclick = () => { $('wipeConfirm').hidden = false; $('wipeBtn').hidden = true; };
+$('wipeNo').onclick = () => { $('wipeConfirm').hidden = true; $('wipeBtn').hidden = false; };
+$('wipeYes').onclick = async () => {
+  $('wipeYes').disabled = true;
+  try{ for(const k of Object.keys(S.docs)) await delDoc(k); toast('Dati cancellati.'); }catch{ toast('Cancellazione non completata, riprova.'); }
+  $('wipeYes').disabled = false; $('wipeConfirm').hidden = true; $('wipeBtn').hidden = false;
+};
+document.addEventListener('click', e => {
+  const a = e.target.closest('[data-act]'); if(a){ if(a.dataset.act==='import') openImport(); if(a.dataset.act==='hlImport') openHi(); }
+  const g = e.target.closest('[data-go]'); if(g) go(g.dataset.go);
+});
+
+/* ---------- navigazione ---------- */
+const VIEWS = ['oggi','calendario','economia','salute','collegamenti'];
+function show(v){
+  if(!VIEWS.includes(v)) v = 'oggi';
+  VIEWS.forEach(x => { $('v-'+x).hidden = x !== v; $('t-'+x).setAttribute('aria-selected', x===v); });
+  renderAll();
+}
+function go(v){ if(location.hash.slice(1) === v) show(v); else location.hash = v; }
+document.querySelectorAll('nav.tabs button').forEach(b => b.addEventListener('click', () => go(b.dataset.view)));
+addEventListener('hashchange', () => show(location.hash.slice(1)));
+function renderCalendarish(){ renderToday(); renderCalendar(); renderConns(); }
+function renderAll(){ renderToday(); renderCalendar(); renderEconomy(); renderHealth(); renderConns(); }
+$('themeBtn').onclick = () => { const r=document.documentElement; const cur = r.dataset.theme || (matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'); r.dataset.theme = cur==='dark'?'light':'dark'; store.set('pv-theme', r.dataset.theme); };
+const savedTheme = store.get('pv-theme'); if(savedTheme) document.documentElement.dataset.theme = savedTheme;
+show(location.hash.slice(1));
+boot();
+setInterval(() => { if(!document.hidden) renderToday(); }, 60000);
+})();
+</script>
+
+</body></html>
