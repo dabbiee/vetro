@@ -244,6 +244,21 @@ dialog::backdrop{background:var(--scrim);backdrop-filter:blur(4px)}
 @media (max-width:640px){.day{min-height:52px;padding:5px}.day .chipev,.day .more{display:none}.dots{display:flex}.grid7{gap:4px}.fgrid{grid-template-columns:minmax(0,1fr)}.brand span{display:none}.sync em{display:none}.hide-s{display:none}}
 @media (max-width:420px){.stats{grid-template-columns:minmax(0,1fr)}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.hl-range{display:flex;gap:8px;margin:4px 0 14px}
+.rings{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;justify-items:center;margin-top:8px}
+.ring{text-align:center;min-width:0}
+.ring .rl{color:var(--muted,#A3ABBF);font-size:13px;margin-top:2px}
+.ring .rv{font-size:13px;font-weight:600;margin-top:2px}
+.ring .rs{color:var(--faint);font-size:11px}
+.hl-card{cursor:pointer}
+.hl-an{margin-top:12px;padding:12px;border-radius:14px;background:rgba(255,255,255,.08);display:grid;gap:6px}
+.kv{display:flex;justify-content:space-between;gap:12px;font-size:14px}
+.kv span{color:var(--muted,#A3ABBF)} .kv b{font-weight:600}
+.wo{display:flex;align-items:center;gap:10px;padding:10px;border-radius:14px;background:rgba(255,255,255,.08);margin-bottom:8px}
+.wo i{width:8px;height:8px;border-radius:50%;background:#F2B44C;flex:none}
+.wo-t{flex:1;display:grid;min-width:0}
+.wo-t b{font-weight:600}
+@media (max-width:640px){.rings{grid-template-columns:repeat(2,1fr)}}
 </style>
 
 </head><body>
@@ -359,11 +374,7 @@ dialog::backdrop{background:var(--scrim);backdrop-filter:blur(4px)}
         <button class="btn" id="hlImportBtn">Importa da Samsung Health</button>
       </div>
     </div>
-    <div class="stats" id="hlStats"></div>
-    <div class="row-eq">
-      <div class="panel glass"><div class="ph"><h2>Passi, ultimi 30 giorni</h2></div><div id="stepsChart"></div></div>
-      <div class="panel glass"><div class="ph"><h2>Sonno, ultimi 30 giorni</h2><span class="mono">ore per notte</span></div><div id="sleepChart"></div></div>
-    </div>
+    <div id="hlBody"></div>
   </section>
 
   <!-- COLLEGAMENTI -->
@@ -461,6 +472,19 @@ dialog::backdrop{background:var(--scrim);backdrop-filter:blur(4px)}
     <button type="button" class="btn" id="impSave" hidden>Salva movimenti</button>
   </div>
 </div></dialog>
+
+<!-- modale obiettivi -->
+<dialog id="goalDlg"><form class="modal glass" id="goalForm" method="dialog">
+  <h2>I tuoi obiettivi</h2>
+  <div class="fgrid">
+    <div class="field full"><label for="goalSteps">Passi al giorno</label><input type="number" id="goalSteps" min="500" max="100000" step="100" inputmode="numeric"></div>
+    <div class="field"><label for="goalSleep">Ore di sonno</label><input type="number" id="goalSleep" min="3" max="14" step="0.25" inputmode="decimal"></div>
+    <div class="field"><label for="goalActive">Calorie attive</label><input type="number" id="goalActive" min="50" max="5000" step="10" inputmode="numeric"></div>
+    <div class="field"><label for="goalWater">Litri d'acqua</label><input type="number" id="goalWater" min="0.5" max="8" step="0.1" inputmode="decimal"></div>
+    <div class="field"><label for="goalWeight">Peso obiettivo (kg)</label><input type="number" id="goalWeight" min="30" max="300" step="0.1" inputmode="decimal"></div>
+  </div>
+  <div class="actions"><button type="button" class="btn ghost" id="goalCancel">Annulla</button><button type="submit" class="btn">Salva</button></div>
+</form></dialog>
 
 <!-- modale salute -->
 <dialog id="hlDlg"><form class="modal glass" id="hlForm" method="dialog">
@@ -1235,33 +1259,127 @@ function healthDays(){
   const out = []; Object.keys(S.docs).filter(k=>k.startsWith('hl-')).sort().forEach(k => { const days = S.docs[k].days || {}; Object.keys(days).sort().forEach(d => out.push({date:d, ...days[d]})); });
   return out;
 }
-function renderHealth(){
-  const all = healthDays(); const by = Object.fromEntries(all.map(d=>[d.date,d]));
-  const today = new Date(); today.setHours(0,0,0,0);
-  const last = (f) => { for(let i=all.length-1;i>=0;i--) if(all[i][f]!=null) return all[i]; return null; };
-  const avg = (f,n) => { const v=[]; for(let i=1;i<=n;i++){ const d = by[ymd(addDays(today,-i+1))]; if(d && d[f]!=null) v.push(d[f]); } return v.length ? v.reduce((a,b)=>a+b,0)/v.length : null; };
-  const ls = last('steps'), lw = last('weight'), lh = last('hr'); const sl7 = avg('sleep',7), st7 = avg('steps',7);
-  $('hlStats').innerHTML = [
-    {t:'Passi', v: ls?intf(ls.steps):'—', s: ls ? (st7!=null?'media 7 giorni '+intf(st7):shortDay(parseYmd(ls.date))) : 'Nessun dato', i:'steps', g:'var(--blob3)'},
-    {t:'Sonno medio', v: sl7!=null ? `${Math.floor(sl7/60)} h ${pad(Math.round(sl7%60))}` : '—', s: 'ultimi 7 giorni', i:'moon', g:'var(--blob1)'},
-    {t:'Battito a riposo', v: lh ? Math.round(lh.hr)+' bpm' : '—', s: lh ? shortDay(parseYmd(lh.date)) : 'Nessun dato', i:'heart', g:'var(--blob2)'},
-    {t:'Peso', v: lw ? lw.weight.toLocaleString('it-IT',{maximumFractionDigits:1})+' kg' : '—', s: lw ? shortDay(parseYmd(lw.date)) : 'Nessun dato', i:'scale', g:'var(--accent)'}
-  ].map(statCard).join('');
-  const days30 = []; for(let i=29;i>=0;i--){ const d = ymd(addDays(today,-i)); days30.push({d, ...(by[d]||{})}); }
-  const hasSteps = days30.some(d=>d.steps!=null), hasSleep = days30.some(d=>d.sleep!=null);
-  const emptyH = emptyBox('heart', all.length ? 'Nessun dato negli ultimi 30 giorni.' : 'Nessun dato di salute. Importa l\'esportazione di Samsung Health o inserisci i valori a mano.', all.length ? '' : '<button class="btn small" data-act="hlImport">Importa da Samsung Health</button>');
-  $('stepsChart').innerHTML = hasSteps ? dayBars(days30, 'steps', v=>intf(v)+' passi', 'var(--blob3)') : emptyH;
-  $('sleepChart').innerHTML = hasSleep ? dayBars(days30, 'sleep', v=>`${Math.floor(v/60)} h ${pad(Math.round(v%60))}`, 'var(--accent)', 60) : emptyH;
-  $('hStatus').className = 'pill dot ' + (all.length ? 'ok' : 'wait'); $('hStatus').textContent = all.length ? `Dati fino al ${parseYmd(all[all.length-1].date).toLocaleDateString('it-IT')}` : 'Nessun dato';
-}
-function dayBars(days, f, fmt, color, div=1){
-  const W=640,H=200,L=44,R=8,T=10,B=24; const mx = niceMax(Math.max(...days.map(d=>(d[f]||0)/div),1));
-  const y = v => T+(H-T-B)*(1-v/mx); const bw = (W-L-R)/days.length; let g='';
+function goalsOf(){ const g = S.docs.goals || {}; return {steps:g.steps||8000, sleep:g.sleep||450, active:g.active||400, water:g.water||2, weight:(g.weight==null?null:g.weight)}; }
+function healthStreak(by, goal){ const t = new Date(); t.setHours(0,0,0,0); let d = t; if(!((by[ymd(t)]||{}).steps >= goal)) d = addDays(t,-1); let c = 0; while((by[ymd(d)]||{}).steps >= goal){ c++; d = addDays(d,-1); } return c; }
+function hlAxis(objs, L, bw, H){ const idx=[0,Math.floor((objs.length-1)/3),Math.floor(2*(objs.length-1)/3),objs.length-1]; return idx.map(i=>`<text x="${L+i*bw+bw/2}" y="${H-6}" text-anchor="middle">${esc(parseYmd(objs[i].d).toLocaleDateString('it-IT',{day:'numeric',month:'numeric'}))}</text>`).join(''); }
+function hlBars(objs, f, fmt, color, div=1, goal=null){
+  const W=640,H=200,L=44,R=8,T=10,B=24; const vals = objs.map(o=>o[f]!=null ? o[f]/div : null);
+  const mx = niceMax(Math.max(...vals.map(v=>v||0), goal!=null ? goal/div : 0, 1));
+  const y = v => T+(H-T-B)*(1-v/mx); const bw=(W-L-R)/objs.length; let g='';
   for(let k=0;k<=4;k++){ const v=mx*k/4, yy=y(v); g+=`<line x1="${L}" x2="${W-R}" y1="${yy}" y2="${yy}" stroke="var(--edge-dim)"/><text x="${L-6}" y="${yy+3}" text-anchor="end">${v>=1000?(v/1000).toLocaleString('it-IT')+'k':(Math.round(v*10)/10).toLocaleString('it-IT')}</text>`; }
-  days.forEach((d,i) => { if(d[f]==null) return; const v = d[f]/div; g += `<rect x="${L+i*bw+bw*0.15}" y="${y(v)}" width="${bw*0.7}" height="${Math.max(0,y(0)-y(v))}" rx="3" fill="${color}"${i===days.length-1?'':' opacity=".8"'}><title>${esc(shortDay(parseYmd(d.d)))}: ${esc(fmt(d[f]))}</title></rect>`; });
-  [0,10,20,29].forEach(i => { g += `<text x="${L+i*bw+bw/2}" y="${H-6}" text-anchor="middle">${esc(parseYmd(days[i].d).toLocaleDateString('it-IT',{day:'numeric',month:'numeric'}))}</text>`; });
+  objs.forEach((o,i)=>{ const v=vals[i]; if(v==null) return; const under = goal!=null && o[f] < goal;
+    g+=`<rect x="${L+i*bw+bw*0.15}" y="${y(v)}" width="${bw*0.7}" height="${Math.max(0,y(0)-y(v))}" rx="3" fill="${color}" opacity="${under?0.45:1}"><title>${esc(shortDay(parseYmd(o.d)))}: ${esc(fmt(o[f]))}</title></rect>`; });
+  if(goal!=null) g+=`<line x1="${L}" x2="${W-R}" y1="${y(goal/div)}" y2="${y(goal/div)}" stroke="var(--fg)" stroke-opacity=".6" stroke-width="1.5" stroke-dasharray="6 5"/>`;
+  g += hlAxis(objs, L, bw, H);
   return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img">${g}</svg>`;
 }
+function hlLine(objs, f, fmt, color){
+  const W=640,H=200,L=44,R=8,T=10,B=24; const pts = objs.map((o,i)=>[i,o[f]]).filter(p=>p[1]!=null);
+  if(!pts.length) return '';
+  const lo=Math.min(...pts.map(p=>p[1])), hi=Math.max(...pts.map(p=>p[1])); const pad=Math.max((hi-lo)*.2,1); const mn=lo-pad, mx=hi+pad;
+  const bw=(W-L-R)/objs.length; const x=i=>L+i*bw+bw/2; const y=v=>T+(H-T-B)*(1-(v-mn)/(mx-mn));
+  let g='';
+  for(let k=0;k<=2;k++){ const v=mn+(mx-mn)*k/2, yy=y(v); g+=`<line x1="${L}" x2="${W-R}" y1="${yy}" y2="${yy}" stroke="var(--edge-dim)"/><text x="${L-6}" y="${yy+3}" text-anchor="end">${(Math.round(v*10)/10).toLocaleString('it-IT')}</text>`; }
+  if(pts.length>1) g+=`<polyline fill="none" stroke="${color}" stroke-width="2.5" stroke-linejoin="round" points="${pts.map(p=>x(p[0])+','+y(p[1])).join(' ')}"/>`;
+  pts.forEach(p=>{ g+=`<circle cx="${x(p[0])}" cy="${y(p[1])}" r="${p===pts[pts.length-1]?5:3.5}" fill="${color}"><title>${esc(shortDay(parseYmd(objs[p[0]].d)))}: ${esc(fmt(p[1]))}</title></circle>`; });
+  g += hlAxis(objs, L, bw, H);
+  return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img">${g}</svg>`;
+}
+function renderHealth(){
+  const all = healthDays(); const by = Object.fromEntries(all.map(d=>[d.date,d]));
+  const n = S.hlRange || 7; const today = new Date(); today.setHours(0,0,0,0);
+  const K = k0 => ymd(addDays(today,-k0));
+  const range = []; for(let i=n-1;i>=0;i--) range.push(K(i));
+  const prev = []; for(let i=2*n-1;i>=n;i--) prev.push(K(i));
+  const objs = keys => keys.map(k => ({d:k, ...(by[k]||{})}));
+  const R = objs(range), P = objs(prev);
+  const get = (arr,f) => arr.map(o => o[f] ?? null);
+  const avg = arr => { const v = arr.filter(x=>x!=null); return v.length ? v.reduce((a,b)=>a+b,0)/v.length : null; };
+  const pct = (a,b) => (a!=null && b!=null && b>0) ? Math.round((a-b)/b*100) : null;
+  const sgn = p => p==null ? '' : (p>=0?'+':'')+p+'%';
+  const per = n===7 ? 'ultimi 7 giorni' : 'ultimi 30 giorni';
+  const prevName = n===7 ? 'la settimana prima' : 'i 30 giorni prima';
+  const vs = (cur, old) => pct(cur,old)==null ? per : sgn(pct(cur,old))+' vs '+prevName;
+  const hm = m => `${Math.floor(m/60)} h ${pad(Math.round(m%60))}`;
+  const G = goalsOf(); const td = by[K(0)] || {};
+  const steps=get(R,'steps'), stepsP=get(P,'steps'), sleep=get(R,'sleep'), sleepP=get(P,'sleep'), hr=get(R,'hr'), hrP=get(P,'hr'), act=get(R,'active'), km=get(R,'km'), spo=get(R,'spo2');
+  const wObjs = get(R,'weight').filter(x=>x!=null).length >= 2 ? R : objs(Array.from({length:90},(_,i)=>K(89-i)));
+  const wl = get(wObjs,'weight').filter(x=>x!=null);
+  const exDays = R.filter(o => (o.exMin||0) > 0);
+  const streak = healthStreak(by, G.steps);
+  const statsHtml = [
+    {t:'Passi medi', v: avg(steps)!=null ? intf(avg(steps)) : '—', s: vs(avg(steps), avg(stepsP)), i:'steps', g:'var(--blob3)'},
+    {t:'Sonno medio', v: avg(sleep)!=null ? hm(avg(sleep)) : '—', s: vs(avg(sleep), avg(sleepP)), i:'moon', g:'var(--blob1)'},
+    {t:'Battito a riposo', v: avg(hr)!=null ? Math.round(avg(hr))+' bpm' : '—', s: vs(avg(hr), avg(hrP)), i:'heart', g:'var(--blob2)'},
+    {t:'Peso', v: wl.length ? wl[wl.length-1].toLocaleString('it-IT',{maximumFractionDigits:1})+' kg' : '—', s: wl.length>1 ? ((wl[wl.length-1]-wl[0])>=0?'+':'')+(wl[wl.length-1]-wl[0]).toLocaleString('it-IT',{maximumFractionDigits:1})+' kg nel periodo' : 'ultimo dato', i:'scale', g:'var(--accent)'},
+    {t:'Calorie attive', v: avg(act)!=null ? Math.round(avg(act))+' kcal' : '—', s:'media al giorno', i:'steps', g:'var(--warn)'},
+    {t:'Distanza', v: km.some(x=>x!=null) ? km.reduce((a,b)=>a+(b||0),0).toLocaleString('it-IT',{maximumFractionDigits:1})+' km' : '—', s:'totale '+per, i:'steps', g:'var(--blob3)'},
+    {t:'Allenamenti', v: exDays.length ? String(exDays.length) : '—', s: exDays.length ? Math.round(exDays.reduce((a,o)=>a+o.exMin,0))+' min totali' : 'nessuno', i:'heart', g:'var(--warn)'},
+    {t:'Ossigeno', v: avg(spo)!=null ? avg(spo).toLocaleString('it-IT',{maximumFractionDigits:0})+'%' : '—', s:'media '+per, i:'heart', g:'var(--blob1)'}
+  ].map(statCard).join('');
+  const ring = (label, v, goal, text, sub, color) => { const p = Math.min(1, (v||0)/goal); const C = 2*Math.PI*30;
+    return `<div class="ring"><svg viewBox="0 0 80 80" width="84" height="84"><circle cx="40" cy="40" r="30" fill="none" stroke="var(--edge-dim)" stroke-width="8"/>${v!=null?`<circle cx="40" cy="40" r="30" fill="none" stroke="${color}" stroke-width="8" stroke-linecap="round" stroke-dasharray="${(p*C).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 40 40)"/>`:''}<text x="40" y="45" text-anchor="middle" style="fill:var(--fg);font:600 15px var(--f-display)">${v!=null?Math.round(p*100)+'%':'—'}</text></svg><div class="rl">${esc(label)}</div><div class="rv">${esc(text)}</div><div class="rs">${esc(sub)}</div></div>`; };
+  const acqua = v => v.toLocaleString('it-IT',{maximumFractionDigits:1})+' L';
+  const rings = `<div class="panel glass"><div class="ph"><h2>Oggi</h2><span style="display:flex;gap:8px;align-items:center">${streak>0?`<span class="pill dot ok">Serie: ${streak} ${streak===1?'giorno':'giorni'}</span>`:''}<button class="btn small ghost" id="goalBtn">Obiettivi</button></span></div><div class="rings">${
+    ring('Passi', td.steps, G.steps, td.steps!=null ? intf(td.steps) : '—', 'di '+intf(G.steps), '#3FD6A0')}${
+    ring('Sonno', td.sleep, G.sleep, td.sleep!=null ? hm(td.sleep) : '—', 'di '+hm(G.sleep), '#8DA2FF')}${
+    ring('Attivo', td.active, G.active, td.active!=null ? Math.round(td.active)+' kcal' : '—', 'di '+G.active+' kcal', '#F2B44C')}${
+    ring('Acqua', td.water, G.water, td.water!=null ? acqua(td.water) : '—', 'di '+acqua(G.water), '#5AC8FA')}</div></div>`;
+  const chips = `<div class="hl-range"><button class="btn small ${n===7?'':'ghost'}" data-r="7">7 giorni</button><button class="btn small ${n===30?'':'ghost'}" data-r="30">30 giorni</button></div>`;
+  const emptyH = emptyBox('heart', all.length ? 'Nessun dato in questo periodo.' : 'Nessun dato di salute. Importa l\'esportazione di Samsung Health o inserisci i valori a mano.', all.length ? '' : '<button class="btn small" data-act="hlImport">Importa da Samsung Health</button>');
+  const has = arr => arr.some(x=>x!=null);
+  const kv = (k,v) => `<div class="kv"><span>${esc(k)}</span><b>${esc(v)}</b></div>`;
+  const best = (arr, f, fmtf, max) => { const p = arr.filter(o=>o[f]!=null); if(!p.length) return '—'; const b = p.reduce((a,c)=>(max ? c[f]>a[f] : c[f]<a[f]) ? c : a); return fmtf(b[f])+' · '+shortDay(parseYmd(b.d||b.date)); };
+  const card = (key, title, sub, body, an) => `<div class="panel glass hl-card" data-open="${key}" role="button" tabindex="0"><div class="ph"><div><h2>${title}</h2><span class="mono">${esc(sub)}</span></div><span class="tog">${S.hlOpen===key?'Chiudi ▴':'Analisi ▾'}</span></div>${body}${S.hlOpen===key?`<div class="hl-an">${an()}</div>`:''}</div>`;
+  const stepsCard = card('steps','Passi','obiettivo '+intf(G.steps),
+    has(steps) ? hlBars(R,'steps', v=>intf(v)+' passi', '#3FD6A0', 1, G.steps) : emptyH,
+    () => kv('Media al giorno', avg(steps)!=null ? intf(avg(steps)) : '—') + kv('Totale', intf(steps.reduce((a,b)=>a+(b||0),0)))
+      + kv('Giorno migliore', best(R,'steps', v=>intf(v), true)) + kv('Giorni a obiettivo', `${steps.filter(x=>x!=null && x>=G.steps).length} su ${steps.filter(x=>x!=null).length}`)
+      + kv('Rispetto a '+prevName, sgn(pct(avg(steps), avg(stepsP)))||'—'));
+  const sleepCard = card('sleep','Sonno','obiettivo '+hm(G.sleep),
+    has(sleep) ? hlBars(R,'sleep', v=>hm(v), '#8DA2FF', 60, G.sleep) : emptyH,
+    () => { const ks = ['deep','rem','light'].map(f => avg(get(R,f))); const tot = ks.reduce((a,b)=>a+(b||0),0);
+      return kv('Media per notte', avg(sleep)!=null ? hm(avg(sleep)) : '—') + kv('Notte più lunga', best(R,'sleep', hm, true))
+        + kv('Notte più corta', best(R,'sleep', hm, false)) + kv('Notti sopra l\'obiettivo', `${sleep.filter(x=>x!=null && x>=G.sleep).length} su ${sleep.filter(x=>x!=null).length}`)
+        + kv('Rispetto a '+prevName, sgn(pct(avg(sleep), avg(sleepP)))||'—')
+        + (tot>0 ? `<div style="margin-top:8px;font-weight:600;font-size:13px">Fasi del sonno (media per notte)</div>` + [['Profondo',ks[0]],['REM',ks[1]],['Leggero',ks[2]]].map(([k,v]) => v!=null ? kv(k, `${hm(v)} · ${Math.round(v/tot*100)}%`) : '').join('') : ''); });
+  const hrCard = card('hr','Battito a riposo','bpm',
+    has(hr) ? hlLine(R,'hr', v=>Math.round(v)+' bpm', '#FF7B8C') : emptyH,
+    () => { const d = (avg(hr)!=null && avg(hrP)!=null) ? Math.round(avg(hr)-avg(hrP)) : null;
+      return kv('Media', avg(hr)!=null ? Math.round(avg(hr))+' bpm' : '—') + kv('Più basso', best(R,'hr', v=>Math.round(v)+' bpm', false))
+        + kv('Più alto', best(R,'hr', v=>Math.round(v)+' bpm', true)) + kv('Rispetto a '+prevName, d==null ? '—' : (d>0?'+':'')+d+' bpm')
+        + '<div class="muted" style="font-size:12px">Un battito a riposo che scende nel tempo di solito indica una forma fisica migliore.</div>'; });
+  const wtCard = card('weight','Peso', G.weight!=null ? 'obiettivo '+G.weight.toLocaleString('it-IT',{maximumFractionDigits:1})+' kg' : 'kg',
+    wl.length ? hlLine(wObjs,'weight', v=>v.toLocaleString('it-IT',{maximumFractionDigits:1})+' kg', '#8DA2FF') : emptyH,
+    () => kv('Inizio periodo', wl.length ? wl[0].toLocaleString('it-IT',{maximumFractionDigits:1})+' kg' : '—')
+      + kv('Ultimo', wl.length ? wl[wl.length-1].toLocaleString('it-IT',{maximumFractionDigits:1})+' kg' : '—')
+      + kv('Variazione', wl.length>1 ? ((wl[wl.length-1]-wl[0])>=0?'+':'')+(wl[wl.length-1]-wl[0]).toLocaleString('it-IT',{maximumFractionDigits:1})+' kg' : '—')
+      + kv('All\'obiettivo', (G.weight!=null && wl.length) ? Math.abs(wl[wl.length-1]-G.weight).toLocaleString('it-IT',{maximumFractionDigits:1})+' kg' : 'imposta un obiettivo negli obiettivi'));
+  const work = `<div class="panel glass"><div class="ph"><h2>Allenamenti</h2></div>${exDays.length ? exDays.slice().reverse().map(o=>`<div class="wo"><i></i><div class="wo-t"><b>${esc(o.exNames||'Allenamento')}</b><span class="mono">${esc(shortDay(parseYmd(o.d)))}${o.active?' · '+Math.round(o.active)+' kcal attive':''}</span></div><span class="mono">${Math.round(o.exMin)} min</span></div>`).join('') : '<p class="muted" style="margin:0">Nessun allenamento in questo periodo.</p>'}</div>`;
+  const recFor = (f, max, fmtf) => { const p = all.filter(o=>o[f]!=null); if(!p.length) return null; const b = p.reduce((a,c)=>(max ? c[f]>a[f] : c[f]<a[f]) ? c : a); return [fmtf(b[f]), shortDay(parseYmd(b.date))]; };
+  const recRows = [
+    ['Più passi in un giorno', recFor('steps', true, v=>intf(v))],
+    ['Più strada in un giorno', recFor('km', true, v=>v.toLocaleString('it-IT',{maximumFractionDigits:1})+' km')],
+    ['Notte più lunga', recFor('sleep', true, hm)],
+    ['Battito a riposo più basso', recFor('hr', false, v=>Math.round(v)+' bpm')]
+  ].filter(r => r[1]).map(([k,v]) => kv(k, v[0]+' · '+v[1])).join('');
+  const recs = `<div class="panel glass"><div class="ph"><h2>Record</h2></div>${recRows || '<p class="muted" style="margin:0">I record compaiono quando ci sono dati.</p>'}</div>`;
+  $('hlBody').innerHTML = `${rings}${chips}<div class="stats">${statsHtml}</div><div class="row-eq">${stepsCard}${sleepCard}</div><div class="row-eq">${hrCard}${wtCard}</div><div class="row-eq">${work}${recs}</div>`;
+  const st = $('hStatus'); if(st){ st.className = 'pill dot ' + (all.length ? 'ok' : 'wait'); st.textContent = all.length ? `Dati fino al ${parseYmd(all[all.length-1].date).toLocaleDateString('it-IT')}` : 'Nessun dato'; }
+}
+$('hlBody').addEventListener('click', e => {
+  if(e.target.closest('#goalBtn')) return openGoals();
+  const r = e.target.closest('[data-r]'); if(r){ S.hlRange = Number(r.dataset.r); return renderHealth(); }
+  const c = e.target.closest('[data-open]'); if(c){ const k = c.dataset.open; S.hlOpen = S.hlOpen===k ? null : k; renderHealth(); }
+});
+$('hlBody').addEventListener('keydown', e => { if((e.key==='Enter'||e.key===' ') && e.target.closest && e.target.closest('[data-open]')){ e.preventDefault(); e.target.closest('[data-open]').click(); } });
+function openGoals(){ const G = goalsOf(); $('goalSteps').value = G.steps; $('goalSleep').value = G.sleep/60; $('goalActive').value = G.active; $('goalWater').value = G.water; $('goalWeight').value = G.weight==null ? '' : G.weight; $('goalDlg').showModal(); }
+$('goalCancel').onclick = () => $('goalDlg').close();
+$('goalForm').addEventListener('submit', async e => {
+  e.preventDefault(); const num = id => { const v = $(id).value; return v==='' ? null : Number(v); };
+  const g = {steps: num('goalSteps') ?? 8000, sleep: Math.round((num('goalSleep') ?? 7.5)*60), active: num('goalActive') ?? 400, water: num('goalWater') ?? 2, weight: num('goalWeight')};
+  try{ await writeDoc('goals', g); $('goalDlg').close(); toast('Obiettivi salvati.'); }catch{}
+});
 async function mergeHealth(daysMap){ // {YYYY-MM-DD: {steps,sleep,hr,weight}}
   const byM = {}; Object.entries(daysMap).forEach(([d,v]) => { (byM[d.slice(0,7)] = byM[d.slice(0,7)] || {})[d] = v; });
   for(const m of Object.keys(byM).sort()){
