@@ -194,6 +194,9 @@ h3{font-size:14px;font-weight:600;margin:0}
 .cat .nm{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .track{grid-column:1/-1;height:7px;border-radius:99px;background:var(--edge-dim);overflow:hidden}
 .track i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--accent),var(--blob3))}
+.toggle{cursor:pointer;transition:box-shadow .2s}.toggle:hover{box-shadow:var(--shadow),inset 0 0 0 1px var(--accent)}.toggle:focus-visible{outline:2px solid var(--accent)}
+.tog{font-size:13px;font-weight:600;color:var(--accent)}
+.row-eq:has(> [hidden]){grid-template-columns:minmax(0,1fr)}
 .voci{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}
 .voce{padding:12px 14px;border-radius:14px;border:1px solid var(--edge-dim);background:var(--glass);display:grid;gap:6px}
 .voce .top{display:flex;align-items:center;gap:8px}.voce .top b{flex:1;font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -323,15 +326,19 @@ dialog::backdrop{background:var(--scrim);backdrop-filter:blur(4px)}
     <div class="stats" id="finStats"></div>
     <div class="row2">
       <div class="panel glass"><div class="ph"><h2>Andamento 12 mesi</h2><div class="legend"><span><i style="background:var(--good)"></i>Entrate</span><span><i style="background:var(--accent)"></i>Uscite</span></div></div><div id="finChart"></div><p class="mono" id="finSaldo12" style="margin:8px 0 0"></p></div>
-      <div class="panel glass"><div class="ph"><h2>Dove vanno i soldi</h2><span class="mono">uscite per categoria</span></div><div class="cats" id="finCats"></div></div>
+      <div class="panel glass toggle" id="outPanel" role="button" tabindex="0" aria-expanded="false"><div class="ph"><h2>Dove vanno i soldi</h2><span class="tog" id="outTog">Analisi ▾</span></div><div class="cats" id="finCats"></div></div>
     </div>
     <div class="row-eq">
-      <div class="panel glass"><div class="ph"><h2>Da dove arrivano</h2><span class="mono" id="finInSub">entrate</span></div><div class="cats" id="finIn"></div></div>
-      <div class="panel glass"><div class="ph"><h2>Dove spendi di più</h2><span class="mono">per esercente</span></div><div class="cats" id="finTop"></div></div>
+      <div class="panel glass toggle" id="inPanel" role="button" tabindex="0" aria-expanded="false"><div class="ph"><h2>Da dove arrivano</h2><span class="tog" id="inTog">Analisi ▾</span></div><p class="mono" id="finInSub" style="margin:-6px 0 8px">entrate</p><div class="cats" id="finIn"></div></div>
+      <div class="panel glass" id="topPanel" hidden><div class="ph"><h2>Dove spendi di più</h2><span class="mono">per esercente</span></div><div class="cats" id="finTop"></div></div>
     </div>
-    <div class="panel glass">
+    <div class="panel glass" id="vociPanel" hidden>
       <div class="ph"><h2>Analisi delle voci di spesa</h2><span class="mono" id="finVociSub"></span></div>
       <div class="voci" id="finVoci"></div>
+    </div>
+    <div class="panel glass" id="inAnPanel" hidden>
+      <div class="ph"><h2>Analisi delle entrate</h2><span class="mono" id="finInAnSub"></span></div>
+      <div class="voci" id="finInAn"></div>
     </div>
     <div class="panel glass">
       <div class="ph"><h2>Analisi delle spese</h2><button class="btn small" id="analyzeBtn">Analizza questo mese</button></div>
@@ -545,7 +552,7 @@ const S = {
   gEvents:{},           // calId -> eventi normalizzati
   gErr:null, gLoading:false,
   calMonth:new Date(new Date().getFullYear(), new Date().getMonth(), 1),
-  selDay:ymd(new Date()), finMonth:ym(new Date()), txQuery:'', calView:'mese', dayOpen:false, finYear:false
+  selDay:ymd(new Date()), finMonth:ym(new Date()), txQuery:'', calView:'mese', dayOpen:false, finYear:false, openOut:false, openIn:false
 };
 const profile = () => S.docs.profile || {};
 const gConnected = () => true;
@@ -975,6 +982,23 @@ function renderEconomy(){
     return `<div class="voce"><div class="top"><i class="cdot" style="background:${catColor(c)}"></i><b>${esc(c)}</b><span class="amt">${eur(v)}</span></div><div class="track"><i style="width:${(v/out*100).toFixed(1)}%;background:${catColor(c)}"></i></div>`
       + `<div class="info"><span>${Math.round(v/out*100)}% · ${n} mov. · media ${eur0(v/n)}${S.finYear ? ' · ' + eur0(v/12) + '/mese' : ''}</span>${pill}</div></div>`;
   }).join('') : emptyBox('euro','L\'analisi compare quando ci sono uscite in questo periodo.');
+  // pannelli che si aprono toccando le ciambelle
+  $('outPanel').setAttribute('aria-expanded', S.openOut); $('outTog').textContent = S.openOut ? 'Chiudi ▴' : 'Analisi ▾';
+  $('inPanel').setAttribute('aria-expanded', S.openIn); $('inTog').textContent = S.openIn ? 'Chiudi ▴' : 'Analisi ▾';
+  $('topPanel').hidden = !S.openOut || !top.length; $('vociPanel').hidden = !S.openOut || !cats.length;
+  $('inAnPanel').hidden = !S.openIn || !inSl.length;
+  // analisi delle entrate
+  const byVoce = inCats.length <= 1; const voceOf = t => byVoce ? merchant(t.desc) : (t.cat||'Altro');
+  const prevIn = {}; prev.filter(t=>t.amount>0).forEach(t => prevIn[voceOf(t)] = (prevIn[voceOf(t)]||0) + t.amount);
+  const inFull = byVoce ? sumBy(incTx, t => merchant(t.desc)) : inCats;
+  $('finInAnSub').textContent = 'confronto con ' + (S.finYear ? 'l\'anno prima' : 'il mese prima');
+  $('finInAn').innerHTML = inFull.map(([n,v]) => {
+    const list = incTx.filter(t => voceOf(t) === n); const last = list.map(t=>t.date).sort().pop();
+    const before = prevIn[n]; const delta = before > 0 ? Math.round((v-before)/before*100) : null;
+    const pill = delta==null ? (prev.length && before==null ? '<span class="pill info">nuova</span>' : '') : delta > 5 ? `<span class="pill ok">+${delta}%</span>` : delta < -5 ? `<span class="pill ko">${delta}%</span>` : '<span class="pill info">stabile</span>';
+    return `<div class="voce"><div class="top"><i class="cdot" style="background:var(--good)"></i><b>${esc(n)}</b><span class="amt in">+${eur(v)}</span></div><div class="track"><i style="width:${(v/inc*100).toFixed(1)}%;background:var(--good)"></i></div>`
+      + `<div class="info"><span>${Math.round(v/inc*100)}% · ${list.length} mov. · media ${eur0(v/Math.max(1,list.length))}${last ? ' · ultima ' + esc(parseYmd(last).toLocaleDateString('it-IT',{day:'numeric',month:'short'})) : ''}</span>${pill}</div></div>`;
+  }).join('');
   // analisi salvata (Claude)
   const an = S.docs['an-'+S.finMonth];
   if(an && an.text && !analysisRunning) $('analysis').innerHTML = `<div class="answer">${esc(an.text)}</div><p class="mono" style="margin:10px 0 0">Analisi del ${esc(new Date(an.at).toLocaleString('it-IT'))}</p>`;
@@ -989,6 +1013,11 @@ function renderEconomy(){
   $('bStatus').textContent = months.some(m=>txOfMonth(m).some(t=>t.src==='import')) ? 'Estratti conto caricati' : 'Nessun estratto conto';
 }
 document.querySelectorAll('#finPeriod button').forEach(b => b.onclick = () => { S.finYear = b.dataset.p === 'y'; renderEconomy(); });
+const toggleOut = () => { S.openOut = !S.openOut; renderEconomy(); if(S.openOut) $('vociPanel').scrollIntoView({behavior:'smooth', block:'nearest'}); };
+const toggleIn = () => { S.openIn = !S.openIn; renderEconomy(); if(S.openIn) $('inAnPanel').scrollIntoView({behavior:'smooth', block:'nearest'}); };
+$('outPanel').onclick = toggleOut; $('inPanel').onclick = toggleIn;
+$('outPanel').onkeydown = e => { if(e.key==='Enter'||e.key===' '){ e.preventDefault(); toggleOut(); } };
+$('inPanel').onkeydown = e => { if(e.key==='Enter'||e.key===' '){ e.preventDefault(); toggleIn(); } };
 function barChart(vals){
   const W=640,H=230,L=56,R=10,T=12,B=28; const mx = niceMax(Math.max(...vals.flatMap(v=>[v.inc,v.out]),1));
   const y = v => T+(H-T-B)*(1-v/mx); const bw = (W-L-R)/vals.length; let g='';
