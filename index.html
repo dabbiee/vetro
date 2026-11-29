@@ -505,7 +505,7 @@ const S = {
   selDay:ymd(new Date()), finMonth:ym(new Date()), txQuery:''
 };
 const profile = () => S.docs.profile || {};
-const gConnected = () => !!profile().google;
+const gConnected = () => true;
 const gCalsSel = () => profile().gcals && profile().gcals.length ? profile().gcals : [{id:'primary', name:'Principale'}];
 
 /* ---------- scrittura su db: una alla volta per documento ---------- */

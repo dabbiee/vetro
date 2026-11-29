@@ -101,7 +101,11 @@ async function runTool(name, i = {}) {
     case "list_calendars": return { calendars: (await gapi("GET", "/users/me/calendarList?maxResults=250")).items || [] };
     case "list_events": {
       const q = new URLSearchParams({ timeMin: iso(i.startTime), timeMax: iso(i.endTime), singleEvents: "true", orderBy: "startTime", maxResults: String(i.pageSize || 250) });
-      return { events: (await gapi("GET", `/calendars/${cal}/events?${q}`)).items || [] };
+      if (i.calendarId) return { events: (await gapi("GET", `/calendars/${cal}/events?${q}`)).items || [] };
+      // "Principale": come in Google Calendar, tutti i calendari che hai attivi (spuntati)
+      const cals = ((await gapi("GET", "/users/me/calendarList?maxResults=250")).items || []).filter(c => c.selected || c.primary);
+      const lists = await Promise.all(cals.map(c => gapi("GET", `/calendars/${encodeURIComponent(c.id)}/events?${q}`).then(r => r.items || []).catch(() => [])));
+      return { events: lists.flat() };
     }
     case "create_event": return gapi("POST", `/calendars/${cal}/events`, evBody(i));
     case "update_event": return gapi("PATCH", `/calendars/${cal}/events/${encodeURIComponent(i.eventId)}`, evBody(i));
@@ -129,10 +133,21 @@ const mcpShim = Object.freeze({
 });
 document.addEventListener("visibilitychange", () => { if (!document.hidden) watches.forEach(w => w.run()); });
 
+// ---------- barra "Collega calendario" quando l'accesso a Google Calendar manca o è scaduto ----------
+const calBar = document.createElement("div");
+calBar.className = "banner glass";
+calBar.hidden = true;
+calBar.innerHTML = '<span class="pill wait dot">Calendario</span><span style="flex:1">Per vedere i tuoi calendari Google su questo PC serve un clic.</span><button class="btn small" id="vetroCalBtn">Collega Google Calendar</button>';
+document.querySelector(".wrap")?.insertBefore(calBar, document.querySelector(".wrap").children[1] || null);
+calBar.querySelector("#vetroCalBtn").onclick = async () => { try { await login(); } catch {} refreshCalBar(); };
+function refreshCalBar() { calBar.hidden = !auth.currentUser || tokenOk(); }
+setInterval(refreshCalBar, 30000);
+
 // ---------- avvio ----------
 let ready = false;
 onAuthStateChanged(auth, user => {
   overlay.hidden = !!user;
+  refreshCalBar();
   if (user && !ready) {
     ready = true;
     V.resolve("user", Object.freeze({ id: async () => user.uid }));
