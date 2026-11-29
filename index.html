@@ -1308,6 +1308,12 @@ function renderHealth(){
   const wObjs = get(R,'weight').filter(x=>x!=null).length >= 2 ? R : objs(Array.from({length:90},(_,i)=>K(89-i)));
   const wl = get(wObjs,'weight').filter(x=>x!=null);
   const exDays = R.filter(o => (o.exMin||0) > 0);
+  const hrvAll = all.map(o=>o.hrv).filter(x=>x!=null).sort((x,y)=>x-y);
+  const hrvBase = hrvAll.length ? hrvAll[Math.floor(hrvAll.length/2)] : null;
+  const stressOf = v => (v==null || !hrvBase || hrvBase<=0) ? null : Math.min(100, Math.max(0, 50 - (v/hrvBase - 1)*100));
+  const stressLbl = x => x==null ? '—' : x<35 ? 'Basso' : x<65 ? 'Medio' : 'Alto';
+  const stress = get(R,'hrv').map(stressOf), stressP = get(P,'hrv').map(stressOf);
+  const stressToday = stress[stress.length-1];
   const streak = healthStreak(by, G.steps);
   const statsHtml = [
     {t:'Passi medi', v: avg(steps)!=null ? intf(avg(steps)) : '—', s: vs(avg(steps), avg(stepsP)), i:'steps', g:'var(--blob3)'},
@@ -1317,7 +1323,8 @@ function renderHealth(){
     {t:'Calorie attive', v: avg(act)!=null ? Math.round(avg(act))+' kcal' : '—', s:'media al giorno', i:'steps', g:'var(--warn)'},
     {t:'Distanza', v: km.some(x=>x!=null) ? km.reduce((a,b)=>a+(b||0),0).toLocaleString('it-IT',{maximumFractionDigits:1})+' km' : '—', s:'totale '+per, i:'steps', g:'var(--blob3)'},
     {t:'Allenamenti', v: exDays.length ? String(exDays.length) : '—', s: exDays.length ? Math.round(exDays.reduce((a,o)=>a+o.exMin,0))+' min totali' : 'nessuno', i:'heart', g:'var(--warn)'},
-    {t:'Ossigeno', v: avg(spo)!=null ? avg(spo).toLocaleString('it-IT',{maximumFractionDigits:0})+'%' : '—', s:'media '+per, i:'heart', g:'var(--blob1)'}
+    {t:'Ossigeno', v: avg(spo)!=null ? avg(spo).toLocaleString('it-IT',{maximumFractionDigits:0})+'%' : '—', s:'media '+per, i:'heart', g:'var(--blob1)'},
+    {t:'Stress', v: stressToday!=null ? Math.round(stressToday)+'/100' : '—', s: stressToday!=null ? stressLbl(stressToday) : "serve l'HRV da Samsung Health", i:'heart', g:'var(--warn)'},
   ].map(statCard).join('');
   const ring = (label, v, goal, text, sub, color) => { const p = Math.min(1, (v||0)/goal); const C = 2*Math.PI*30;
     return `<div class="ring"><svg viewBox="0 0 80 80" width="84" height="84"><circle cx="40" cy="40" r="30" fill="none" stroke="var(--edge-dim)" stroke-width="8"/>${v!=null?`<circle cx="40" cy="40" r="30" fill="none" stroke="${color}" stroke-width="8" stroke-linecap="round" stroke-dasharray="${(p*C).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 40 40)"/>`:''}<text x="40" y="45" text-anchor="middle" style="fill:var(--fg);font:600 15px var(--f-display)">${v!=null?Math.round(p*100)+'%':'—'}</text></svg><div class="rl">${esc(label)}</div><div class="rv">${esc(text)}</div><div class="rs">${esc(sub)}</div></div>`; };
@@ -1357,6 +1364,14 @@ function renderHealth(){
       + kv('Ultimo', wl.length ? wl[wl.length-1].toLocaleString('it-IT',{maximumFractionDigits:1})+' kg' : '—')
       + kv('Variazione', wl.length>1 ? ((wl[wl.length-1]-wl[0])>=0?'+':'')+(wl[wl.length-1]-wl[0]).toLocaleString('it-IT',{maximumFractionDigits:1})+' kg' : '—')
       + kv('All\'obiettivo', (G.weight!=null && wl.length) ? Math.abs(wl[wl.length-1]-G.weight).toLocaleString('it-IT',{maximumFractionDigits:1})+' kg' : 'imposta un obiettivo negli obiettivi'));
+  const stressRows = R.map((o,i)=>({d:o.d, sv:stress[i]}));
+  const stressCard = card('stress','Stress','da variabilità del battito',
+    stress.some(x=>x!=null) ? hlLine(stressRows,'sv', v=>Math.round(v)+'/100', '#F2B44C') : emptyH,
+    () => kv('Media', avg(stress)!=null ? Math.round(avg(stress))+'/100 · '+stressLbl(avg(stress)) : '—')
+      + kv('Giorno più teso', stress.some(x=>x!=null) ? Math.round(Math.max(...stress.filter(x=>x!=null)))+'/100' : '—')
+      + kv('Giorno più riposato', stress.some(x=>x!=null) ? Math.round(Math.min(...stress.filter(x=>x!=null)))+'/100' : '—')
+      + kv('Rispetto a '+prevName, (avg(stress)!=null && avg(stressP)!=null) ? ((avg(stress)-avg(stressP))>=0?'+':'')+Math.round(avg(stress)-avg(stressP))+' punti' : '—')
+      + '<div class="muted" style="font-size:12px">Stima dalla variabilità del battito: più è alta rispetto alla tua media, più sei rilassato. Non è una misura medica.</div>');
   const work = `<div class="panel glass"><div class="ph"><h2>Allenamenti</h2></div>${exDays.length ? exDays.slice().reverse().map(o=>`<div class="wo"><i></i><div class="wo-t"><b>${esc(o.exNames||'Allenamento')}</b><span class="mono">${esc(shortDay(parseYmd(o.d)))}${o.active?' · '+Math.round(o.active)+' kcal attive':''}</span></div><span class="mono">${Math.round(o.exMin)} min</span></div>`).join('') : '<p class="muted" style="margin:0">Nessun allenamento in questo periodo.</p>'}</div>`;
   const recFor = (f, max, fmtf) => { const p = all.filter(o=>o[f]!=null); if(!p.length) return null; const b = p.reduce((a,c)=>(max ? c[f]>a[f] : c[f]<a[f]) ? c : a); return [fmtf(b[f]), shortDay(parseYmd(b.date))]; };
   const recRows = [
@@ -1366,7 +1381,7 @@ function renderHealth(){
     ['Battito a riposo più basso', recFor('hr', false, v=>Math.round(v)+' bpm')]
   ].filter(r => r[1]).map(([k,v]) => kv(k, v[0]+' · '+v[1])).join('');
   const recs = `<div class="panel glass"><div class="ph"><h2>Record</h2></div>${recRows || '<p class="muted" style="margin:0">I record compaiono quando ci sono dati.</p>'}</div>`;
-  $('hlBody').innerHTML = `${rings}${chips}<div class="stats">${statsHtml}</div><div class="row-eq">${stepsCard}${sleepCard}</div><div class="row-eq">${hrCard}${wtCard}</div><div class="row-eq">${work}${recs}</div>`;
+  $('hlBody').innerHTML = `${rings}${chips}<div class="stats">${statsHtml}</div><div class="row-eq">${stepsCard}${sleepCard}</div><div class="row-eq">${hrCard}${wtCard}</div><div class="row-eq">${stressCard}<div></div></div><div class="row-eq">${work}${recs}</div>`;
   const st = $('hStatus'); if(st){ st.className = 'pill dot ' + (all.length ? 'ok' : 'wait'); st.textContent = all.length ? `Dati fino al ${parseYmd(all[all.length-1].date).toLocaleDateString('it-IT')}` : 'Nessun dato'; }
 }
 $('hlBody').addEventListener('click', e => {
