@@ -713,7 +713,9 @@ function renderToday(){
   const cards = [
     {t:'Eventi oggi', v: today.length ? String(today.length) : '—', s: today.length ? (today.length===1?'1 impegno':'impegni in agenda') : 'Nessun impegno', i:'cal', g:'var(--blob1)'},
     {t:'Prossimo', v: next ? (next.allDay ? shortDay(next.start) : hm(next.start)) : '—', s: next ? next.title : 'Niente in programma', i:'clock', g:'var(--accent)'},
-    {t:'Saldo del mese', v: tx.length ? eur0(inc-out) : '—', s: tx.length ? `${eur0(inc)} entrate · ${eur0(out)} uscite` : 'Nessun movimento', i:'wallet', g:'var(--blob2)'},
+    (() => { const b = S.docs.balance; const month = tx.length ? (inc-out>=0?'+':'') + eur(inc-out) : 'nessun movimento';
+      const v = b ? (b.available != null ? b.available : b.book) : null;
+      return {t:'Saldo del conto', v: v != null ? eur(v) : '—', s: (b ? '' : 'Carica l\'estratto conto · ') + 'Mese: ' + month, i:'wallet', g:'var(--blob2)'}; })(),
     {t:'Passi', v: lastH && lastH.steps != null ? intf(lastH.steps) : '—', s: lastH ? (lastH.date === ymd(now) ? 'oggi' : 'ultimo dato: ' + shortDay(parseYmd(lastH.date))) : 'Nessun dato di salute', i:'steps', g:'var(--blob3)'}
   ];
   $('todayStats').innerHTML = cards.map(statCard).join('');
@@ -940,7 +942,7 @@ function renderEconomy(){
   $('finStats').innerHTML = [
     {t:'Entrate', v: tx.length?eur(inc):'—', s: tx.filter(t=>t.amount>0).length + ' movimenti', i:'up', g:'var(--blob3)'},
     {t:'Uscite', v: tx.length?eur(out):'—', s: tx.filter(t=>t.amount<0).length + ' movimenti', i:'down', g:'var(--blob2)'},
-    {t:'Saldo', v: tx.length?eur(inc-out):'—', s: periodName, i:'wallet', g:'var(--blob1)'},
+    {t:'Entrate − uscite', v: tx.length?eur(inc-out):'—', s: periodName, i:'wallet', g:'var(--blob1)'},
     {t:'Risparmio', v: rate==null?'—':rate+'%', s: 'delle entrate', i:'piggy', g:'var(--accent)'}
   ].map(statCard).join('');
   // andamento 12 mesi
@@ -1129,6 +1131,8 @@ async function csvLocal(file){
   const rows = lines.map(split);
   const hi = rows.findIndex(r => { const j=r.join(' ').toLowerCase(); return j.includes('data') && /importo|dare|avere|uscite|entrate|addebit|accredit|amount/.test(j); });
   if(hi<0){ impState('<p class="muted">Non trovo le colonne Data e Importo nel CSV.</p>'); return; }
+  // saldi scritti dalla banca sopra l'intestazione: diventano il "Saldo del conto" della home
+  const headVal = (...labels) => { for(const r of rows.slice(0,hi)) for(let i=0;i<r.length;i++){ const l = String(r[i]).trim().toLowerCase(); if(labels.some(x=>l.startsWith(x))){ const v = r.slice(i+1).find(x=>String(x).trim()); if(v!=null){ const n = num(String(v).replace(/[^0-9,.\-+]/g,'')); if(n!=null) return n; } } } return null; };
   const h = rows[hi].map(c=>c.trim().toLowerCase());
   const col = (...k) => { for(const x of k){ const i = h.findIndex(c=>c.includes(x) && !c.startsWith('data')); if(i>=0) return i; } return -1; };
   const cD = Math.max(0, h.findIndex(c=>c.startsWith('data') && !c.includes('valuta'))), cDesc = col('descrizione','causale','operazione','dettagli','description'), cA = col('importo','amount'), cO = col('dare','uscite','addebit'), cI = col('avere','entrate','accredit');
@@ -1142,6 +1146,8 @@ async function csvLocal(file){
     ['Salute',['farmacia','medic','ospedal','dentist','ottica']],['Istruzione',['universit','unipr','libr','corso','eliograf','copister']],['Shopping',['amazon','zalando','decathlon','ikea','mediaworld','zara','paypal','tabacc']],['Trasferimenti',['bonifico','giroconto','satispay','ricarica','prelievo','postepay']]];
   const esc_re = k => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   const guess = (d, a) => { if(a>0) return 'Stipendio e entrate'; const x = ' '+d.toLowerCase().replace(/\*/g,' ')+' '; for(const [c,ks] of RULES) if(ks.some(k => new RegExp('(^|[^a-z0-9])'+esc_re(k)).test(x))) return c; return 'Altro'; };
+  const balAvail = headVal('saldo disponibile','disponibile'), balBook = headVal('saldo contabile','saldo finale');
+  if(balAvail!=null || balBook!=null){ const b = {date: ymd(new Date()), at: Date.now()}; if(balAvail!=null) b.available = balAvail; if(balBook!=null) b.book = balBook; writeDoc('balance', b).catch(()=>{}); }
   const out = [];
   rows.slice(hi+1).forEach(r => {
     const d = date(r[cD]); let a = cA>=0 ? num(r[cA]) : (()=>{ const i=num(r[cI]), o=num(r[cO]); return i?Math.abs(i):(o?-Math.abs(o):null); })();
