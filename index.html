@@ -1135,7 +1135,8 @@ async function csvLocal(file){
   });
   if(!out.length){ impState('<p class="muted">Non ho trovato movimenti in questo CSV.</p>'); return; }
   const key = t => t.date+'|'+t.amount.toFixed(2)+'|'+t.desc.toLowerCase().slice(0,30);
-  const have = new Set(); Object.keys(S.docs).filter(k=>k.startsWith('tx-')).forEach(k => (S.docs[k].items||[]).forEach(t=>have.add(key(t))));
+  const isBroken = t => t.src === 'import' && /^\s*(\d{1,2}\s+[a-zà-ù]+\.?\s+\d{4}|\d{1,2}[\/.-]\d{1,2}[\/.-]\d{2,4}|\d{4}-\d{2}-\d{2})\s*$/i.test(String(t.desc||''));
+  const have = new Set(); Object.keys(S.docs).filter(k=>k.startsWith('tx-')).forEach(k => (S.docs[k].items||[]).filter(t => !isBroken(t)).forEach(t=>have.add(key(t))));
   pending = out.filter(t=>!have.has(key(t))).map(t=>({...t, id:uid8(), src:'import'}));
   if(!pending.length){ impState('<p class="muted">Questi movimenti sono già tutti nel planner.</p>'); return; }
   impState(`<p style="margin:0 0 8px"><b>${pending.length} movimenti trovati</b>. Le categorie si possono cambiare dopo, toccando il movimento.</p>`);
@@ -1145,7 +1146,9 @@ $('impSave').onclick = async () => {
   if(!pending.length) return; $('impSave').disabled = true;
   const byM = {}; pending.forEach(t => (byM[t.date.slice(0,7)] = byM[t.date.slice(0,7)] || []).push(t));
   try{
-    for(const m of Object.keys(byM)){ const id='tx-'+m; await writeDoc(id, {items:[...(clone(S.docs[id]).items||[]), ...byM[m]]}); }
+    // righe importate con le versioni vecchie che hanno la data al posto della descrizione: vengono sostituite
+    const broken = t => t.src === 'import' && /^\s*(\d{1,2}\s+[a-zà-ù]+\.?\s+\d{4}|\d{1,2}[\/.-]\d{1,2}[\/.-]\d{2,4}|\d{4}-\d{2}-\d{2})\s*$/i.test(String(t.desc||''));
+    for(const m of Object.keys(byM)){ const id='tx-'+m; await writeDoc(id, {items:[...(clone(S.docs[id]).items||[]).filter(t => !broken(t)), ...byM[m]]}); }
     toast(`${pending.length} movimenti salvati.`); S.finMonth = Object.keys(byM).sort().pop(); pending = []; $('impDlg').close(); go('economia');
   }catch{} finally{ $('impSave').disabled = false; }
 };
