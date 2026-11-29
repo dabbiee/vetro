@@ -194,6 +194,10 @@ h3{font-size:14px;font-weight:600;margin:0}
 .cat .nm{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .track{grid-column:1/-1;height:7px;border-radius:99px;background:var(--edge-dim);overflow:hidden}
 .track i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--accent),var(--blob3))}
+.voci{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}
+.voce{padding:12px 14px;border-radius:14px;border:1px solid var(--edge-dim);background:var(--glass);display:grid;gap:6px}
+.voce .top{display:flex;align-items:center;gap:8px}.voce .top b{flex:1;font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.voce .info{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;color:var(--faint)}
 .cdot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px;vertical-align:middle}
 /* tabella */
 .tbl{overflow-x:auto}
@@ -310,6 +314,7 @@ dialog::backdrop{background:var(--scrim);backdrop-filter:blur(4px)}
     <div class="head">
       <div><h1>Economia</h1><p class="sub">Entrate e uscite, dall'estratto conto o inserite a mano.</p></div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+        <div class="seg" id="finPeriod" role="group" aria-label="Periodo"><button type="button" data-p="m" aria-pressed="true">Mese</button><button type="button" data-p="y" aria-pressed="false">Anno</button></div>
         <select id="monthSel" aria-label="Mese"></select>
         <button class="btn ghost" id="addTx">Aggiungi movimento</button>
         <button class="btn" id="importBtn">Carica estratto conto</button>
@@ -317,8 +322,16 @@ dialog::backdrop{background:var(--scrim);backdrop-filter:blur(4px)}
     </div>
     <div class="stats" id="finStats"></div>
     <div class="row2">
-      <div class="panel glass"><div class="ph"><h2>Ultimi 6 mesi</h2><div class="legend"><span><i style="background:var(--good)"></i>Entrate</span><span><i style="background:var(--accent)"></i>Uscite</span></div></div><div id="finChart"></div></div>
-      <div class="panel glass"><div class="ph"><h2>Uscite per categoria</h2></div><div class="cats" id="finCats"></div></div>
+      <div class="panel glass"><div class="ph"><h2>Andamento 12 mesi</h2><div class="legend"><span><i style="background:var(--good)"></i>Entrate</span><span><i style="background:var(--accent)"></i>Uscite</span></div></div><div id="finChart"></div><p class="mono" id="finSaldo12" style="margin:8px 0 0"></p></div>
+      <div class="panel glass"><div class="ph"><h2>Dove vanno i soldi</h2><span class="mono">uscite per categoria</span></div><div class="cats" id="finCats"></div></div>
+    </div>
+    <div class="row-eq">
+      <div class="panel glass"><div class="ph"><h2>Da dove arrivano</h2><span class="mono" id="finInSub">entrate</span></div><div class="cats" id="finIn"></div></div>
+      <div class="panel glass"><div class="ph"><h2>Dove spendi di più</h2><span class="mono">per esercente</span></div><div class="cats" id="finTop"></div></div>
+    </div>
+    <div class="panel glass">
+      <div class="ph"><h2>Analisi delle voci di spesa</h2><span class="mono" id="finVociSub"></span></div>
+      <div class="voci" id="finVoci"></div>
     </div>
     <div class="panel glass">
       <div class="ph"><h2>Analisi delle spese</h2><button class="btn small" id="analyzeBtn">Analizza questo mese</button></div>
@@ -532,7 +545,7 @@ const S = {
   gEvents:{},           // calId -> eventi normalizzati
   gErr:null, gLoading:false,
   calMonth:new Date(new Date().getFullYear(), new Date().getMonth(), 1),
-  selDay:ymd(new Date()), finMonth:ym(new Date()), txQuery:'', calView:'mese', dayOpen:false
+  selDay:ymd(new Date()), finMonth:ym(new Date()), txQuery:'', calView:'mese', dayOpen:false, finYear:false
 };
 const profile = () => S.docs.profile || {};
 const gConnected = () => true;
@@ -884,30 +897,68 @@ $('addEvToday').onclick = () => openEv(null, ymd(new Date()));
 function txOfMonth(m){ return ((S.docs['tx-'+m] && S.docs['tx-'+m].items) || []).slice().sort((a,b)=>b.date.localeCompare(a.date)); }
 function txMonths(){ const set = new Set(Object.keys(S.docs).filter(k=>k.startsWith('tx-')).map(k=>k.slice(3))); set.add(ym(new Date())); return [...set].sort().reverse(); }
 function monthLabel(m){ const [y,mm] = m.split('-').map(Number); return new Date(y,mm-1,1).toLocaleDateString('it-IT',{month:'long',year:'numeric'}); }
+function txAll(){ return Object.keys(S.docs).filter(k=>k.startsWith('tx-')).flatMap(k => S.docs[k].items||[]); }
+function merchant(desc){
+  let d = String(desc||'').toUpperCase();
+  ['PAGAMENTO POS','PAGAMENTO','POS','ADDEBITO SDD','ADDEBITO','DISPOSIZIONE BONIFICO ISTANTANEO','BONIFICO ISTANTANEO','BONIFICO','CARTA','ACQUISTO','OPERAZIONE','DEL','PRESSO'].forEach(p => { if(d.startsWith(p+' ')) d = d.slice(p.length+1).trim(); });
+  d = d.split(' OPERAZIONE CARTA')[0].split(' N:')[0].split(' ABI-CAB')[0];
+  const w = d.split(/[^A-Z0-9À-Ù&'.]+/).filter(x => x.length>1 && !/\d/.test(x) && !x.includes('*'));
+  const r = w.slice(0,2).join(' ') || String(desc||'').slice(0,20);
+  return r.charAt(0).toUpperCase() + r.slice(1).toLowerCase();
+}
+function sumBy(list, keyFn){ const o = {}; list.forEach(t => { const k = keyFn(t); o[k] = (o[k]||0) + Math.abs(t.amount); }); return Object.entries(o).sort((a,b)=>b[1]-a[1]); }
+const IN_COLORS = ['#3FD6A0','#5AC8FA','#B79CFF','#F2B44C','#7FD1C7','#9AA4B8'];
 function renderEconomy(){
   const months = txMonths(); if(!months.includes(S.finMonth)) S.finMonth = months[0];
-  $('monthSel').innerHTML = months.map(m=>`<option value="${m}" ${m===S.finMonth?'selected':''}>${esc(monthLabel(m))}</option>`).join('');
-  const tx = txOfMonth(S.finMonth);
+  $('monthSel').innerHTML = months.map(m=>`<option value="${m}" ${m===S.finMonth?'selected':''}>${esc(S.finYear ? m.slice(0,4) + ' · ' + monthLabel(m) : monthLabel(m))}</option>`).join('');
+  document.querySelectorAll('#finPeriod button').forEach(b => b.setAttribute('aria-pressed', (b.dataset.p==='y') === !!S.finYear));
+  const year = S.finMonth.slice(0,4);
+  const key = S.finYear ? year : S.finMonth;
+  const [yy, mmN] = S.finMonth.split('-').map(Number);
+  const prevKey = S.finYear ? String(yy-1) : ym(new Date(yy, mmN-2, 1));
+  const periodName = S.finYear ? 'Anno ' + year : monthLabel(S.finMonth);
+  const all = txAll();
+  const tx = all.filter(t => t.date.startsWith(key)).sort((a,b)=>b.date.localeCompare(a.date));
+  const prev = all.filter(t => t.date.startsWith(prevKey));
   const inc = tx.filter(t=>t.amount>0).reduce((a,t)=>a+t.amount,0), out = -tx.filter(t=>t.amount<0).reduce((a,t)=>a+t.amount,0);
   const rate = inc > 0 ? Math.round((inc-out)/inc*100) : null;
   $('finStats').innerHTML = [
     {t:'Entrate', v: tx.length?eur(inc):'—', s: tx.filter(t=>t.amount>0).length + ' movimenti', i:'up', g:'var(--blob3)'},
     {t:'Uscite', v: tx.length?eur(out):'—', s: tx.filter(t=>t.amount<0).length + ' movimenti', i:'down', g:'var(--blob2)'},
-    {t:'Saldo', v: tx.length?eur(inc-out):'—', s: monthLabel(S.finMonth), i:'wallet', g:'var(--blob1)'},
+    {t:'Saldo', v: tx.length?eur(inc-out):'—', s: periodName, i:'wallet', g:'var(--blob1)'},
     {t:'Risparmio', v: rate==null?'—':rate+'%', s: 'delle entrate', i:'piggy', g:'var(--accent)'}
   ].map(statCard).join('');
-  // grafico 6 mesi
-  const [y,mm] = S.finMonth.split('-').map(Number); const ms = [];
-  for(let i=5;i>=0;i--){ const d = new Date(y, mm-1-i, 1); ms.push(ym(d)); }
+  // andamento 12 mesi
+  const ms = []; for(let i=11;i>=0;i--) ms.push(ym(new Date(yy, mmN-1-i, 1)));
   const vals = ms.map(m => { const t = txOfMonth(m); return {m, inc:t.filter(x=>x.amount>0).reduce((a,x)=>a+x.amount,0), out:-t.filter(x=>x.amount<0).reduce((a,x)=>a+x.amount,0)}; });
   const anyData = vals.some(v=>v.inc||v.out);
   $('finChart').innerHTML = anyData ? barChart(vals) : emptyBox('euro','Nessun movimento ancora. Carica il primo estratto conto o aggiungi un movimento.', '<button class="btn small" data-act="import">Carica estratto conto</button>');
-  // categorie
-  const byCat = {}; tx.filter(t=>t.amount<0).forEach(t => byCat[t.cat||'Altro'] = (byCat[t.cat||'Altro']||0) - t.amount);
-  const cats = Object.entries(byCat).sort((a,b)=>b[1]-a[1]); const maxC = cats.length ? cats[0][1] : 1;
-  const totC = cats.reduce((a,[,v])=>a+v,0);
-  $('finCats').innerHTML = cats.length ? donut(cats, totC) + cats.map(([c,v])=>`<div class="cat"><span class="nm"><i class="cdot" style="background:${catColor(c)}"></i>${esc(c)} <span class="faint">${Math.round(v/totC*100)}%</span></span><span class="amt">${eur(v)}</span><div class="track"><i style="width:${(v/maxC*100).toFixed(1)}%;background:${catColor(c)}"></i></div></div>`).join('') : emptyBox('euro','Le categorie compaiono quando ci sono uscite in questo mese.');
-  // analisi salvata
+  $('finSaldo12').textContent = anyData ? 'Saldo degli ultimi 12 mesi: ' + eur0(vals.reduce((a,v)=>a+v.inc-v.out,0)) : '';
+  // dove vanno i soldi
+  const cats = sumBy(tx.filter(t=>t.amount<0), t => t.cat||'Altro'); const maxC = cats.length ? cats[0][1] : 1;
+  $('finCats').innerHTML = cats.length ? donut(cats, out, 'uscite', catColor) + cats.map(([c,v])=>`<div class="cat"><span class="nm"><i class="cdot" style="background:${catColor(c)}"></i>${esc(c)} <span class="faint">${Math.round(v/out*100)}%</span></span><span class="amt">${eur(v)}</span><div class="track"><i style="width:${(v/maxC*100).toFixed(1)}%;background:${catColor(c)}"></i></div></div>`).join('') : emptyBox('euro','Le categorie compaiono quando ci sono uscite in questo periodo.');
+  // da dove arrivano
+  const incTx = tx.filter(t=>t.amount>0);
+  const inCats = sumBy(incTx, t => t.cat||'Altro');
+  let inSl = inCats.length <= 1 ? sumBy(incTx, t => merchant(t.desc)) : inCats;
+  if(inSl.length > 6) inSl = [...inSl.slice(0,5), ['Altro', inSl.slice(5).reduce((a,[,v])=>a+v,0)]];
+  $('finInSub').textContent = inCats.length <= 1 ? 'entrate per voce' : 'entrate per categoria';
+  const inColor = name => IN_COLORS[Math.max(0, inSl.findIndex(([n])=>n===name)) % IN_COLORS.length];
+  $('finIn').innerHTML = inSl.length ? donut(inSl, inc, 'entrate', inColor) + inSl.map(([c,v])=>`<div class="cat"><span class="nm"><i class="cdot" style="background:${inColor(c)}"></i>${esc(c)} <span class="faint">${Math.round(v/inc*100)}%</span></span><span class="amt">${eur(v)}</span></div>`).join('') : emptyBox('euro','Nessuna entrata in questo periodo.');
+  // dove spendi di più
+  const top = Object.entries(tx.filter(t=>t.amount<0).reduce((o,t) => { const k = merchant(t.desc); o[k] = o[k] || {v:0,n:0}; o[k].v -= t.amount; o[k].n++; return o; }, {})).sort((a,b)=>b[1].v-a[1].v).slice(0,8);
+  $('finTop').innerHTML = top.length ? top.map(([n,o],i)=>`<div class="cat"><span class="nm"><span class="mono" style="margin-right:8px">${i+1}</span>${esc(n)} <span class="faint">${o.n===1?'1 volta':o.n+' volte'}</span></span><span class="amt">${eur(o.v)}</span><div class="track"><i style="width:${(o.v/top[0][1].v*100).toFixed(1)}%"></i></div></div>`).join('') : emptyBox('euro','Nessuna spesa in questo periodo.');
+  // analisi delle voci
+  const prevCats = Object.fromEntries(sumBy(prev.filter(t=>t.amount<0), t => t.cat||'Altro'));
+  $('finVociSub').textContent = 'confronto con ' + (S.finYear ? 'l\'anno prima' : 'il mese prima');
+  $('finVoci').innerHTML = cats.length ? cats.map(([c,v]) => {
+    const n = tx.filter(t => t.amount<0 && (t.cat||'Altro')===c).length;
+    const before = prevCats[c]; const delta = before > 0 ? Math.round((v-before)/before*100) : null;
+    const pill = delta==null ? (prev.length && before==null ? '<span class="pill wait">nuova</span>' : '') : delta > 5 ? `<span class="pill ko">+${delta}%</span>` : delta < -5 ? `<span class="pill ok">${delta}%</span>` : '<span class="pill info">stabile</span>';
+    return `<div class="voce"><div class="top"><i class="cdot" style="background:${catColor(c)}"></i><b>${esc(c)}</b><span class="amt">${eur(v)}</span></div><div class="track"><i style="width:${(v/out*100).toFixed(1)}%;background:${catColor(c)}"></i></div>`
+      + `<div class="info"><span>${Math.round(v/out*100)}% · ${n} mov. · media ${eur0(v/n)}${S.finYear ? ' · ' + eur0(v/12) + '/mese' : ''}</span>${pill}</div></div>`;
+  }).join('') : emptyBox('euro','L\'analisi compare quando ci sono uscite in questo periodo.');
+  // analisi salvata (Claude)
   const an = S.docs['an-'+S.finMonth];
   if(an && an.text && !analysisRunning) $('analysis').innerHTML = `<div class="answer">${esc(an.text)}</div><p class="mono" style="margin:10px 0 0">Analisi del ${esc(new Date(an.at).toLocaleString('it-IT'))}</p>`;
   else if(!analysisRunning) $('analysis').innerHTML = `<p class="muted" style="margin:0">${tx.length ? 'Claude legge i movimenti del mese e ti dice dove va il denaro, cosa è cambiato e dove puoi risparmiare.' : 'Carica i movimenti del mese per avere un\'analisi delle spese.'}</p>`;
@@ -915,11 +966,12 @@ function renderEconomy(){
   // tabella
   const q = S.txQuery.toLowerCase();
   const rows = tx.filter(t => !q || (t.desc+' '+t.cat).toLowerCase().includes(q));
-  $('txBody').innerHTML = rows.length ? rows.map(t => `<tr><td class="mono">${esc(parseYmd(t.date).toLocaleDateString('it-IT',{day:'2-digit',month:'short'}))}</td><td><div class="desc">${esc(t.desc)}</div></td><td class="hide-s"><span class="pill info">${esc(t.cat||'Altro')}</span></td><td class="r"><span class="amt ${t.amount>0?'in':'out'}">${t.amount>0?'+':''}${eur(t.amount)}</span></td><td class="r"><button class="btn small ghost" data-tx="${esc(t.id)}">Modifica</button></td></tr>`).join('')
-    : `<tr><td colspan="5">${emptyBox('euro', tx.length ? 'Nessun movimento corrisponde alla ricerca.' : 'Nessun movimento in questo mese.')}</td></tr>`;
+  $('txBody').innerHTML = rows.length ? rows.map(t => `<tr><td class="mono">${esc(parseYmd(t.date).toLocaleDateString('it-IT',{day:'2-digit',month:'short'}))}</td><td><div class="desc">${esc(t.desc)}</div></td><td class="hide-s"><span class="pill info"><i class="cdot" style="background:${t.amount>0?'var(--good)':catColor(t.cat||'Altro')}"></i>${esc(t.cat||'Altro')}</span></td><td class="r"><span class="amt ${t.amount>0?'in':'out'}">${t.amount>0?'+':''}${eur(t.amount)}</span></td><td class="r"><button class="btn small ghost" data-tx="${esc(t.id)}">Modifica</button></td></tr>`).join('')
+    : `<tr><td colspan="5">${emptyBox('euro', tx.length ? 'Nessun movimento corrisponde alla ricerca.' : 'Nessun movimento in questo periodo.')}</td></tr>`;
   $('bStatus').className = 'pill dot ' + (months.some(m=>txOfMonth(m).some(t=>t.src==='import')) ? 'ok' : 'wait');
   $('bStatus').textContent = months.some(m=>txOfMonth(m).some(t=>t.src==='import')) ? 'Estratti conto caricati' : 'Nessun estratto conto';
 }
+document.querySelectorAll('#finPeriod button').forEach(b => b.onclick = () => { S.finYear = b.dataset.p === 'y'; renderEconomy(); });
 function barChart(vals){
   const W=640,H=230,L=56,R=10,T=12,B=28; const mx = niceMax(Math.max(...vals.flatMap(v=>[v.inc,v.out]),1));
   const y = v => T+(H-T-B)*(1-v/mx); const bw = (W-L-R)/vals.length; let g='';
@@ -928,14 +980,14 @@ function barChart(vals){
     g += `<rect x="${x}" y="${y(v.inc)}" width="${w}" height="${y(0)-y(v.inc)}" rx="4" fill="var(--good)"><title>Entrate ${esc(eur(v.inc))}</title></rect>`;
     g += `<rect x="${x+w+3}" y="${y(v.out)}" width="${w}" height="${y(0)-y(v.out)}" rx="4" fill="var(--accent)"><title>Uscite ${esc(eur(v.out))}</title></rect>`;
     const [yy,mm] = v.m.split('-').map(Number); g += `<text x="${L+i*bw+bw/2}" y="${H-8}" text-anchor="middle">${esc(new Date(yy,mm-1,1).toLocaleDateString('it-IT',{month:'short'}))}</text>`; });
-  return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Entrate e uscite degli ultimi 6 mesi">${g}</svg>`;
+  return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Entrate e uscite degli ultimi 12 mesi">${g}</svg>`;
 }
 const CAT_COLORS = ['#8DA2FF','#3FD6A0','#F2B44C','#FF7B8C','#B79CFF','#5AC8FA','#FF9F6B','#9BE15D','#E88BD6','#7FD1C7','#C9B37E','#FFD166','#6C8CFF'];
 function catColor(c){ if(c==='Altro') return '#8A93A8'; const i = CATS.indexOf(c); let h = i; if(h<0){ h = 0; for(const ch of c) h = (h*31 + ch.charCodeAt(0)) >>> 0; } return CAT_COLORS[h % CAT_COLORS.length]; }
-function donut(entries, total){
+function donut(entries, total, label='uscite', colorFn=catColor){
   const r = 54, C = 2*Math.PI*r; let off = 0;
-  const arcs = entries.map(([c,v]) => { const len = v/total*C; const a = `<circle r="${r}" cx="70" cy="70" fill="none" stroke="${catColor(c)}" stroke-width="22" stroke-dasharray="${Math.max(len-1.5,0.5)} ${C}" stroke-dashoffset="${-off}" transform="rotate(-90 70 70)"><title>${esc(c)}: ${esc(eur(v))}</title></circle>`; off += len; return a; }).join('');
-  return `<div style="display:flex;justify-content:center;margin-bottom:6px"><svg viewBox="0 0 140 140" width="180" height="180" role="img" aria-label="Uscite per categoria"><circle r="${r}" cx="70" cy="70" fill="none" stroke="var(--edge-dim)" stroke-width="22"/>${arcs}<text x="70" y="68" text-anchor="middle" style="fill:var(--fg);font:600 15px var(--f-display)">${esc(eur0(total))}</text><text x="70" y="86" text-anchor="middle" style="fill:var(--faint);font:11px var(--f-body)">uscite</text></svg></div>`;
+  const arcs = entries.map(([c,v]) => { const len = v/total*C; const a = `<circle r="${r}" cx="70" cy="70" fill="none" stroke="${colorFn(c)}" stroke-width="22" stroke-dasharray="${Math.max(len-1.5,0.5)} ${C}" stroke-dashoffset="${-off}" transform="rotate(-90 70 70)"><title>${esc(c)}: ${esc(eur(v))}</title></circle>`; off += len; return a; }).join('');
+  return `<div style="display:flex;justify-content:center;margin-bottom:6px"><svg viewBox="0 0 140 140" width="180" height="180" role="img" aria-label="${esc(label)} per voce"><circle r="${r}" cx="70" cy="70" fill="none" stroke="var(--edge-dim)" stroke-width="22"/>${arcs}<text x="70" y="68" text-anchor="middle" style="fill:var(--fg);font:600 15px var(--f-display)">${esc(eur0(total))}</text><text x="70" y="86" text-anchor="middle" style="fill:var(--faint);font:11px var(--f-body)">${esc(label)}</text></svg></div>`;
 }
 function niceMax(v){ const p=Math.pow(10,Math.floor(Math.log10(v))); const m=v/p; return (m<=1?1:m<=2?2:m<=2.5?2.5:m<=5?5:10)*p; }
 $('monthSel').onchange = e => { S.finMonth = e.target.value; renderEconomy(); };
