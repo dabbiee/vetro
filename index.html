@@ -146,13 +146,34 @@ h3{font-size:14px;font-weight:600;margin:0}
 .cal-head .title{font-family:var(--f-display);font-size:18px;font-weight:600;min-width:150px;text-transform:capitalize}
 .grid7{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
 .dow{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--faint);text-align:center;padding-bottom:2px}
-.day{all:unset;cursor:pointer;min-height:92px;border-radius:14px;padding:6px;display:flex;flex-direction:column;gap:3px;border:1px solid var(--edge-dim);background:var(--glass);min-width:0;overflow:hidden}
+.day{all:unset;cursor:pointer;min-height:112px;border-radius:14px;padding:6px;display:flex;flex-direction:column;gap:3px;border:1px solid var(--edge-dim);background:var(--glass);min-width:0;overflow:hidden}
 .day:hover{background:var(--glass-strong)} .day:focus-visible{outline:2px solid var(--accent)}
 .day.out{opacity:.45}
 .day.sel{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
 .day .n{font-size:12px;font-weight:600;font-variant-numeric:tabular-nums;width:24px;height:24px;display:grid;place-items:center;border-radius:8px}
 .day.today .n{background:var(--accent);color:var(--on-accent)}
-.chipev{font-size:11px;line-height:1.3;padding:2px 6px;border-radius:6px;background:var(--accent-soft);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border-left:3px solid var(--c-planner)}
+.chipev{font-size:11.5px;line-height:1.25;padding:2px 6px;border-radius:6px;background:var(--accent-soft);overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;word-break:break-word;border-left:3px solid var(--c-planner)}
+/* griglia oraria (settimana, 3 giorni) */
+.tg{display:grid;gap:6px}
+.tg-row{display:grid;gap:0}
+.tg-day{all:unset;cursor:pointer;display:grid;justify-items:center;padding:4px 0;border-radius:12px}
+.tg-day:hover{background:var(--glass-strong)} .tg-day:focus-visible{outline:2px solid var(--accent)}
+.tg-day span{font-size:11px;color:var(--faint);text-transform:uppercase;letter-spacing:.06em}
+.tg-day b{font-size:16px;width:32px;height:32px;display:grid;place-items:center;border-radius:50%;font-variant-numeric:tabular-nums}
+.tg-day.today b{background:var(--accent);color:var(--on-accent)}
+.tg-allday{display:grid;gap:3px;padding:0 2px;align-content:start}
+.tg-scroll{height:620px;overflow-y:auto;border-top:1px solid var(--edge-dim);scrollbar-gutter:stable}
+.tg-head{overflow-y:hidden;scrollbar-gutter:stable}
+.tg-hours{position:relative}
+.tg-hours span{position:absolute;right:8px;transform:translateY(-6px);font-family:var(--f-mono);font-size:10px;color:var(--faint)}
+.tg-col{position:relative;border-left:1px solid var(--edge-dim);cursor:copy;background-image:repeating-linear-gradient(to bottom,transparent 0,transparent 47px,var(--edge-dim) 47px,var(--edge-dim) 48px)}
+.tg-col.today{background-color:color-mix(in srgb,var(--accent) 6%,transparent)}
+.tg-ev{position:absolute;cursor:pointer;border-radius:8px;padding:3px 6px;overflow:hidden;font-size:12px;line-height:1.25;color:var(--fg);background:color-mix(in srgb,var(--c-planner) 42%,transparent);border-left:3px solid var(--c-planner);box-sizing:border-box}
+.tg-ev.g{background:color-mix(in srgb,var(--c-google) 38%,transparent);border-left-color:var(--c-google)} .tg-ev.m{background:color-mix(in srgb,var(--warn) 34%,transparent);border-left-color:var(--warn)}
+.tg-ev:hover{filter:brightness(1.12)} .tg-ev:focus-visible{outline:2px solid var(--accent)}
+.tg-ev b{display:block;font-weight:600;word-break:break-word} .tg-ev small{color:var(--muted);font-family:var(--f-mono);font-size:10.5px}
+.tg-now{position:absolute;left:0;right:0;height:2px;background:var(--bad);pointer-events:none}
+.tg-now::before{content:'';position:absolute;left:-4px;top:-3px;width:8px;height:8px;border-radius:50%;background:var(--bad)}
 .chipev.g{border-left-color:var(--c-google)}
 .more{font-size:11px;color:var(--faint);padding-left:4px}
 .dots{display:none;gap:3px;flex-wrap:wrap}
@@ -266,15 +287,17 @@ dialog::backdrop{background:var(--scrim);backdrop-filter:blur(4px)}
         <div class="title" id="calTitle">—</div>
         <button class="icon-btn" id="calNext" aria-label="Mese successivo"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m9 18 6-6-6-6"/></svg></button>
         <button class="btn small ghost" id="calToday">Oggi</button>
+        <div class="seg" id="calViewSeg" role="group" aria-label="Vista"><button type="button" data-v="mese" aria-pressed="true">Mese</button><button type="button" data-v="sett" aria-pressed="false">Settimana</button><button type="button" data-v="tre" aria-pressed="false">3 giorni</button></div>
         <div class="spacer" style="flex:1"></div>
         <div class="legend"><span><i class="g"></i>Google</span><span><i class="m"></i>Telefono</span><span><i></i>Planner</span></div>
         <button class="btn small" id="addEv">Nuovo evento</button>
       </div>
       <div class="grid7" id="calDow"></div>
       <div class="grid7" id="calGrid" style="margin-top:6px"></div>
+      <div id="calTime" hidden></div>
       <p class="mono" id="calStatus" style="margin:10px 0 0"></p>
     </div>
-    <div class="panel glass"><div class="ph"><h2 id="dayTitle">—</h2><button class="btn small ghost" id="addEvDay">Aggiungi in questo giorno</button></div><div class="list" id="dayList"></div></div>
+    <div class="panel glass" id="dayPanel" hidden><div class="ph"><h2 id="dayTitle">—</h2><div style="display:flex;gap:8px"><button class="btn small ghost" id="addEvDay">Aggiungi in questo giorno</button><button class="icon-btn" id="dayClose" aria-label="Chiudi il giorno"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div></div><div class="list" id="dayList"></div></div>
   </section>
 
   <!-- ECONOMIA -->
@@ -503,7 +526,7 @@ const S = {
   gEvents:{},           // calId -> eventi normalizzati
   gErr:null, gLoading:false,
   calMonth:new Date(new Date().getFullYear(), new Date().getMonth(), 1),
-  selDay:ymd(new Date()), finMonth:ym(new Date()), txQuery:''
+  selDay:ymd(new Date()), finMonth:ym(new Date()), txQuery:'', calView:'mese', dayOpen:false
 };
 const profile = () => S.docs.profile || {};
 const gConnected = () => true;
@@ -670,29 +693,102 @@ function statCard(c){ return `<article class="stat glass" style="--g:${c.g}"><di
 /* ---------- vista CALENDARIO ---------- */
 const DOW = ['lun','mar','mer','gio','ven','sab','dom'];
 $('calDow').innerHTML = DOW.map(d=>`<div class="dow">${d}</div>`).join('');
+const HOUR = 48;
+function calDays(){
+  const n = S.calView === 'sett' ? 7 : 3; const sd = parseYmd(S.selDay);
+  const first = S.calView === 'sett' ? addDays(sd, -((sd.getDay()+6)%7)) : sd;
+  return Array.from({length:n}, (_,i) => addDays(first, i));
+}
 function renderCalendar(){
-  const first = S.calMonth; $('calTitle').textContent = first.toLocaleDateString('it-IT',{month:'long',year:'numeric'});
-  const gs = addDays(first, -((first.getDay()+6)%7)); const evs = allEvents(); const todayS = ymd(new Date());
-  let html = '';
-  for(let i=0;i<42;i++){
-    const d = addDays(gs,i), ds = ymd(d), list = eventsOn(ds, evs);
-    const cls = ['day', d.getMonth()!==first.getMonth()?'out':'', ds===todayS?'today':'', ds===S.selDay?'sel':''].filter(Boolean).join(' ');
-    html += `<button class="${cls}" data-day="${ds}" aria-label="${esc(longDay(d))}, ${list.length} eventi"><span class="n">${d.getDate()}</span>`
-      + list.slice(0,3).map(e=>`<span class="chipev ${e.src==='g'?'g':e.src==='m'?'m':''}">${esc(e.allDay?'':hm(e.start)+' ')}${esc(e.title)}</span>`).join('')
-      + (list.length>3?`<span class="more">+${list.length-3}</span>`:'')
-      + `<span class="dots">${list.slice(0,4).map(e=>`<i class="${e.src==='g'?'g':e.src==='m'?'m':''}"></i>`).join('')}</span></button>`;
+  const evs = allEvents(); const todayS = ymd(new Date());
+  const isMonth = S.calView === 'mese';
+  document.querySelectorAll('#calViewSeg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === S.calView));
+  $('calDow').hidden = !isMonth; $('calGrid').hidden = !isMonth; $('calTime').hidden = isMonth;
+  $('calPrev').setAttribute('aria-label', isMonth ? 'Mese precedente' : 'Periodo precedente');
+  $('calNext').setAttribute('aria-label', isMonth ? 'Mese successivo' : 'Periodo successivo');
+  if(isMonth){
+    const first = S.calMonth; $('calTitle').textContent = first.toLocaleDateString('it-IT',{month:'long',year:'numeric'});
+    const gs = addDays(first, -((first.getDay()+6)%7));
+    let html = '';
+    for(let i=0;i<42;i++){
+      const d = addDays(gs,i), ds = ymd(d), list = eventsOn(ds, evs);
+      if(i%7===0 && i>=35 && d.getMonth()!==first.getMonth()) break;
+      const cls = ['day', d.getMonth()!==first.getMonth()?'out':'', ds===todayS?'today':'', (S.dayOpen && ds===S.selDay)?'sel':''].filter(Boolean).join(' ');
+      html += `<button class="${cls}" data-day="${ds}" aria-label="${esc(longDay(d))}, ${list.length} eventi"><span class="n">${d.getDate()}</span>`
+        + list.slice(0,3).map(e=>`<span class="chipev ${e.src==='g'?'g':e.src==='m'?'m':''}">${esc(e.allDay?'':hm(e.start)+' ')}${esc(e.title)}</span>`).join('')
+        + (list.length>3?`<span class="more">+${list.length-3} altri</span>`:'')
+        + `<span class="dots">${list.slice(0,4).map(e=>`<i class="${e.src==='g'?'g':e.src==='m'?'m':''}"></i>`).join('')}</span></button>`;
+    }
+    $('calGrid').innerHTML = html;
+  } else {
+    const days = calDays(); const f = d => d.toLocaleDateString('it-IT',{day:'numeric',month:'short'});
+    $('calTitle').textContent = f(days[0]) + ' – ' + f(days[days.length-1]);
+    renderTimeGrid(days, evs, todayS);
   }
-  $('calGrid').innerHTML = html;
   const mm = mirrorDoc();
   $('calStatus').textContent = (!gConnected() ? 'Google Calendar non collegato.' : S.gErr ? gErrText(S.gErr) : S.gLoading ? 'Leggo Google Calendar…' : 'Google Calendar aggiornato.')
     + (mm ? ' Calendari del telefono aggiornati alle ' + hm(new Date(mm.at)) + '.' : ' I calendari del telefono compaiono quando apri Vetro sul telefono.');
-  const sd = parseYmd(S.selDay); $('dayTitle').textContent = longDay(sd).replace(/^./, c=>c.toUpperCase());
-  const dl = eventsOn(S.selDay, evs);
-  $('dayList').innerHTML = dl.length ? dl.map(e=>evRow(e,false)).join('') : emptyBox('cal','Nessun evento in questo giorno.');
+  $('dayPanel').hidden = !S.dayOpen;
+  if(S.dayOpen){
+    const sd = parseYmd(S.selDay); $('dayTitle').textContent = longDay(sd).replace(/^./, c=>c.toUpperCase());
+    const dl = eventsOn(S.selDay, evs);
+    $('dayList').innerHTML = dl.length ? dl.map(e=>evRow(e,false)).join('') : emptyBox('cal','Nessun evento in questo giorno.');
+  }
 }
-$('calGrid').addEventListener('click', e => { const b = e.target.closest('[data-day]'); if(!b) return; S.selDay = b.dataset.day; renderCalendar(); });
-$('calPrev').onclick = () => { S.calMonth = new Date(S.calMonth.getFullYear(), S.calMonth.getMonth()-1, 1); ensureWatches(); renderCalendar(); };
-$('calNext').onclick = () => { S.calMonth = new Date(S.calMonth.getFullYear(), S.calMonth.getMonth()+1, 1); ensureWatches(); renderCalendar(); };
+function renderTimeGrid(days, evs, todayS){
+  const prev = $('tgScroll'); const keep = prev ? prev.scrollTop : null;
+  const cols = `52px repeat(${days.length}, minmax(0,1fr))`;
+  const cls = e => e.src==='g' ? 'g' : e.src==='m' ? 'm' : '';
+  let head = `<div class="tg-row tg-head" style="grid-template-columns:${cols}"><div></div>` + days.map(d => { const ds = ymd(d);
+    return `<button class="tg-day ${ds===todayS?'today':''}" data-dayopen="${ds}" aria-label="${esc(longDay(d))}"><span>${esc(d.toLocaleDateString('it-IT',{weekday:'short'}))}</span><b>${d.getDate()}</b></button>`; }).join('') + `</div>`;
+  const allDay = days.map(d => eventsOn(ymd(d), evs).filter(e => e.allDay));
+  if(allDay.some(l => l.length)) head += `<div class="tg-row tg-head" style="grid-template-columns:${cols}"><div class="mono" style="font-size:10px;padding-top:3px">giornata</div>` + allDay.map(l => `<div class="tg-allday">${l.map(e => `<span class="chipev ${cls(e)}" data-ev="${esc(e.src)}|${esc(e.cal||'')}|${esc(e.id)}" role="button" tabindex="0" style="cursor:pointer">${esc(e.title)}</span>`).join('')}</div>`).join('') + `</div>`;
+  let hours = ''; for(let h=1;h<24;h++) hours += `<span style="top:${h*HOUR}px">${pad(h)}:00</span>`;
+  const now = new Date(); const nowMin = now.getHours()*60 + now.getMinutes();
+  const colsHtml = days.map(d => {
+    const ds = ymd(d), d0 = d.getTime(), d1 = addDays(d,1).getTime();
+    const list = evs.filter(e => !e.allDay && e.start.getTime() < d1 && e.end.getTime() > d0).sort((a,b)=>a.start-b.start);
+    // gruppi di eventi sovrapposti: ogni gruppo si divide la colonna
+    const lane = [], size = []; let gStart = 0, gEnd = -Infinity, ends = [];
+    const close = upto => { for(let k=gStart;k<upto;k++) size[k] = Math.max(1, ends.length); };
+    list.forEach((e,i) => {
+      if(i>0 && e.start.getTime() >= gEnd){ close(i); gStart = i; ends = []; gEnd = -Infinity; }
+      let l = ends.findIndex(t => t <= e.start.getTime());
+      if(l < 0){ ends.push(e.end.getTime()); l = ends.length-1; } else ends[l] = e.end.getTime();
+      lane[i] = l; gEnd = Math.max(gEnd, e.end.getTime());
+    });
+    close(list.length);
+    const boxes = list.map((e,i) => {
+      const s0 = Math.max(e.start.getTime(), d0), s1 = Math.min(e.end.getTime(), d1);
+      const top = (s0-d0)/3600000*HOUR, h = Math.max((s1-s0)/3600000*HOUR, 22);
+      const w = 100/size[i];
+      return `<div class="tg-ev ${cls(e)}" role="button" tabindex="0" data-ev="${esc(e.src)}|${esc(e.cal||'')}|${esc(e.id)}" style="top:${top}px;height:${h-2}px;left:calc(${lane[i]*w}% + 1px);width:calc(${w}% - 3px)" title="${esc(e.title)} · ${esc(hm(e.start))}–${esc(hm(e.end))}"><b>${esc(e.title)}</b>${h>40?`<small>${esc(hm(e.start))}–${esc(hm(e.end))}</small>`:''}</div>`;
+    }).join('');
+    const nowLine = ds===todayS ? `<div class="tg-now" style="top:${nowMin/60*HOUR}px"></div>` : '';
+    return `<div class="tg-col ${ds===todayS?'today':''}" data-slot="${ds}" style="height:${24*HOUR}px">${boxes}${nowLine}</div>`;
+  }).join('');
+  $('calTime').innerHTML = `<div class="tg">${head}<div class="tg-scroll" id="tgScroll"><div class="tg-row" style="grid-template-columns:${cols}"><div class="tg-hours" style="height:${24*HOUR}px">${hours}</div>${colsHtml}</div></div></div>`;
+  $('tgScroll').scrollTop = keep != null ? keep : 7*HOUR - 14;
+}
+function openDay(ds){ S.selDay = ds; S.dayOpen = true; renderCalendar(); $('dayPanel').scrollIntoView({behavior:'smooth', block:'nearest'}); }
+$('calGrid').addEventListener('click', e => { const b = e.target.closest('[data-day]'); if(b) openDay(b.dataset.day); });
+$('calTime').addEventListener('click', e => {
+  const h = e.target.closest('[data-dayopen]'); if(h){ openDay(h.dataset.dayopen); return; }
+  if(e.target.closest('[data-ev]')) return;
+  const col = e.target.closest('[data-slot]'); if(!col) return;
+  const r = col.getBoundingClientRect(); const hour = Math.max(0, Math.min(23, Math.floor((e.clientY - r.top)/HOUR)));
+  openEv(null, col.dataset.slot); $('evStart').value = pad(hour)+':00'; $('evEnd').value = pad(Math.min(hour+1,23))+(hour>=23?':59':':00');
+});
+$('dayClose').onclick = () => { S.dayOpen = false; renderCalendar(); };
+document.querySelectorAll('#calViewSeg button').forEach(b => b.onclick = () => { S.calView = b.dataset.v; store.set('pv-calview', S.calView); renderCalendar(); });
+function setSelDay(d){ S.selDay = ymd(d); const m = new Date(d.getFullYear(), d.getMonth(), 1); if(m.getTime() !== S.calMonth.getTime()){ S.calMonth = m; ensureWatches(); } }
+function calShift(dir){
+  if(S.calView === 'mese'){ S.calMonth = new Date(S.calMonth.getFullYear(), S.calMonth.getMonth()+dir, 1); ensureWatches(); }
+  else setSelDay(addDays(parseYmd(S.selDay), dir * (S.calView === 'sett' ? 7 : 3)));
+  renderCalendar();
+}
+$('calPrev').onclick = () => calShift(-1);
+$('calNext').onclick = () => calShift(1);
 $('calToday').onclick = () => { const n=new Date(); S.calMonth = new Date(n.getFullYear(), n.getMonth(), 1); S.selDay = ymd(n); ensureWatches(); renderCalendar(); };
 
 /* ---------- modale evento ---------- */
@@ -1172,6 +1268,7 @@ addEventListener('hashchange', () => show(location.hash.slice(1)));
 function renderCalendarish(){ renderToday(); renderCalendar(); renderConns(); }
 function renderAll(){ renderToday(); renderCalendar(); renderEconomy(); renderHealth(); renderConns(); }
 $('themeBtn').onclick = () => { const r=document.documentElement; const cur = r.dataset.theme || (matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'); r.dataset.theme = cur==='dark'?'light':'dark'; store.set('pv-theme', r.dataset.theme); };
+{ const v = store.get('pv-calview'); if(v==='mese'||v==='sett'||v==='tre') S.calView = v; }
 const savedTheme = store.get('pv-theme'); if(savedTheme) document.documentElement.dataset.theme = savedTheme;
 show(location.hash.slice(1));
 boot();
