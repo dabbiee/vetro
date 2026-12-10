@@ -1,0 +1,825 @@
+<!doctype html>
+<html lang="it"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Dividi</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="../icon-192.png">
+<link rel="apple-touch-icon" href="../icon-192.png">
+<meta name="theme-color" content="#0b0d14">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+/* Dividi: stesso vetro di Vetro. Gruppi → spese → saldi e "chi paga chi". */
+:root{
+  --bg:#e8ecf3; --bg2:#d6dce8;
+  --blob1:#9fb6ff; --blob2:#ffc7a8; --blob3:#9fe3d6;
+  --glass:rgba(255,255,255,.52); --glass-strong:rgba(255,255,255,.74);
+  --edge:rgba(255,255,255,.85); --edge-dim:rgba(30,40,70,.11);
+  --fg:#141a2b; --muted:#56607a; --faint:#858fa6;
+  --accent:#3d5afe; --accent-soft:rgba(61,90,254,.14); --on-accent:#fff;
+  --good:#0f9d6e; --warn:#b86e00; --bad:#d4384c;
+  --good-soft:rgba(15,157,110,.13); --warn-soft:rgba(199,119,0,.14); --bad-soft:rgba(212,56,76,.13);
+  --shadow:0 10px 40px -12px rgba(30,40,80,.25);
+  --scrim:rgba(20,26,43,.35);
+  --f-display:"Sora","Segoe UI",system-ui,sans-serif;
+  --f-body:"Inter","Segoe UI",system-ui,sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#0b0d14; --bg2:#151926;
+  --blob1:#2c3f9e; --blob2:#7a3b2a; --blob3:#1b6b5f;
+  --glass:rgba(255,255,255,.06); --glass-strong:rgba(255,255,255,.11);
+  --edge:rgba(255,255,255,.16); --edge-dim:rgba(255,255,255,.09);
+  --fg:#eef1f8; --muted:#a3abbf; --faint:#727b92;
+  --accent:#8da2ff; --accent-soft:rgba(141,162,255,.16); --on-accent:#0b0d14;
+  --good:#3fd6a0; --warn:#f2b44c; --bad:#ff7b8c;
+  --good-soft:rgba(63,214,160,.14); --warn-soft:rgba(242,180,76,.14); --bad-soft:rgba(255,123,140,.14);
+  --shadow:0 20px 50px -20px rgba(0,0,0,.7);
+  --scrim:rgba(0,0,0,.55);
+  color-scheme:dark;
+}}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:14px;line-height:1.5;min-height:100vh;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:14px 96px;overflow-x:hidden}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
+.ambient{position:fixed;inset:0;z-index:0;pointer-events:none;background:linear-gradient(160deg,var(--bg),var(--bg2))}
+.ambient i{position:absolute;border-radius:50%;filter:blur(70px);opacity:.75}
+.ambient i:nth-child(1){width:46vw;height:46vw;left:-10vw;top:-12vw;background:var(--blob1);animation:drift 22s ease-in-out infinite alternate}
+.ambient i:nth-child(2){width:38vw;height:38vw;right:-8vw;top:20vh;background:var(--blob2);animation:drift 26s ease-in-out infinite alternate-reverse}
+.ambient i:nth-child(3){width:40vw;height:40vw;left:25vw;bottom:-18vw;background:var(--blob3);animation:drift 30s ease-in-out infinite alternate}
+@keyframes drift{to{transform:translate(4vw,3vw) scale(1.08)}}
+@media (prefers-reduced-motion:reduce){.ambient i{animation:none}}
+.wrap{position:relative;z-index:1;max-width:980px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+.glass{background:var(--glass);border:1px solid var(--edge);border-radius:22px;box-shadow:var(--shadow),inset 0 1px 0 var(--edge);
+  backdrop-filter:blur(22px) saturate(1.5);-webkit-backdrop-filter:blur(22px) saturate(1.5)}
+button{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+header.bar{display:flex;align-items:center;gap:10px;padding:10px 12px 10px 16px;position:sticky;top:calc(env(safe-area-inset-top,0px) + 8px);z-index:5}
+.brand{display:flex;align-items:center;gap:10px;font-family:var(--f-display);font-weight:700;font-size:16px;letter-spacing:-.01em;text-decoration:none;color:inherit}
+.brand b{width:28px;height:28px;border-radius:9px;background:linear-gradient(135deg,var(--accent),var(--blob3));display:grid;place-items:center;color:#fff;font-size:14px}
+.bar .spacer{flex:1}
+.sync{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--muted);padding:6px 10px;border-radius:99px;border:1px solid var(--edge-dim);background:var(--glass);white-space:nowrap;cursor:pointer}
+.sync{min-width:0;overflow:hidden}.sync span{overflow:hidden;text-overflow:ellipsis}
+.sync i{flex:none;width:8px;height:8px;border-radius:50%;background:var(--faint)}
+.sync[data-s="ok"] i{background:var(--good);box-shadow:0 0 0 3px var(--good-soft)}
+.sync[data-s="wait"] i{background:var(--warn)} .sync[data-s="off"] i{background:var(--faint)}
+.icon-btn{all:unset;cursor:pointer;width:36px;height:36px;border-radius:12px;display:grid;place-items:center;color:var(--muted);border:1px solid var(--edge-dim);background:var(--glass);flex:none}
+.icon-btn:hover{color:var(--fg)} .icon-btn:focus-visible{outline:2px solid var(--accent)}
+h1{font-family:var(--f-display);font-weight:600;font-size:clamp(22px,3vw,30px);letter-spacing:-.02em;margin:0;text-wrap:balance;overflow-wrap:anywhere}
+h2{font-family:var(--f-display);font-size:15px;font-weight:600;margin:0;letter-spacing:-.01em}
+h3{font-size:14px;font-weight:600;margin:0}
+.sub{color:var(--muted);margin:2px 0 0}
+.muted{color:var(--muted)} .faint{color:var(--faint)}
+.head{display:flex;justify-content:space-between;align-items:end;gap:12px;flex-wrap:wrap}
+.head .t{display:flex;align-items:center;gap:12px;min-width:0}
+.eyebrow{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--faint);font-weight:600}
+.btn{all:unset;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:9px 15px;border-radius:12px;font-weight:600;font-size:13px;background:var(--accent);color:var(--on-accent);box-shadow:0 6px 18px -8px var(--accent);white-space:nowrap}
+.btn:hover{filter:brightness(1.07)} .btn:focus-visible{outline:2px solid var(--fg);outline-offset:2px}
+.btn.ghost{background:var(--glass-strong);color:var(--fg);border:1px solid var(--edge);box-shadow:none}
+.btn.danger{background:var(--bad);color:#fff;box-shadow:none}
+.btn.small{padding:6px 11px;font-size:12px;border-radius:10px}
+.btn[disabled]{opacity:.5;pointer-events:none}
+.seg{display:inline-flex;gap:2px;padding:3px;border-radius:11px;background:var(--glass);border:1px solid var(--edge-dim);max-width:100%;overflow-x:auto;scrollbar-width:none}
+.seg button{all:unset;cursor:pointer;padding:6px 12px;border-radius:8px;font-size:13px;color:var(--muted);font-weight:500;white-space:nowrap}
+.seg button[aria-pressed="true"]{background:var(--glass-strong);color:var(--fg);box-shadow:inset 0 1px 0 var(--edge),0 2px 10px -4px rgba(0,0,0,.25)}
+.seg button:focus-visible{outline:2px solid var(--accent)}
+.view{display:grid;gap:16px}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.panel{padding:18px;min-width:0}
+.ph{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.stat{padding:16px;position:relative;overflow:hidden;min-width:0}
+.stat::after{content:"";position:absolute;inset:auto -30% -60% auto;width:70%;aspect-ratio:1;border-radius:50%;background:var(--g,var(--blob1));opacity:.28;filter:blur(30px);pointer-events:none}
+.stat .t{color:var(--muted);font-weight:500;font-size:13px}
+.stat .v{font-family:var(--f-display);font-size:24px;font-weight:600;letter-spacing:-.02em;margin-top:6px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.stat .s{font-size:12px;color:var(--faint);margin-top:2px}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;padding:3px 10px;border-radius:99px;white-space:nowrap}
+.pill.ok{color:var(--good);background:var(--good-soft)} .pill.wait{color:var(--warn);background:var(--warn-soft)} .pill.ko{color:var(--bad);background:var(--bad-soft)} .pill.info{color:var(--accent);background:var(--accent-soft)}
+.empty{display:grid;justify-items:center;text-align:center;gap:10px;padding:28px 16px;color:var(--muted)}
+.empty .big{font-size:38px;line-height:1}
+.empty p{margin:0;max-width:46ch}
+.groups{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px}
+.gcard{cursor:pointer;display:grid;text-decoration:none;color:inherit;min-width:0;gap:12px;padding:18px;transition:transform .3s cubic-bezier(.2,.8,.2,1)}
+.gcard:hover{transform:translateY(-4px)} .gcard:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.gcard .top{display:flex;align-items:center;gap:12px;min-width:0}
+.gcard .top div{min-width:0}
+.gcard .nm{font-family:var(--f-display);font-weight:600;font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gcard .foot{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.emo{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;background:var(--glass-strong);border:1px solid var(--edge);font-size:22px;flex:none}
+.emo.sm{width:36px;height:36px;border-radius:11px;font-size:17px}
+.list{display:grid;gap:8px}
+.daylbl{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--faint);font-weight:600;margin:8px 2px 0}
+.item{all:unset;box-sizing:border-box;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 12px;border-radius:14px;border:1px solid var(--edge-dim);background:var(--glass);cursor:pointer}
+.item:hover{background:var(--glass-strong)} .item:focus-visible{outline:2px solid var(--accent)}
+.item .tt{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.item .meta{font-size:12px;color:var(--faint);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.item .r{text-align:right;display:grid;gap:1px}
+.amt{font-family:var(--f-mono);font-size:13px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.pos{color:var(--good)} .neg{color:var(--bad)}
+.item.transfer{background:transparent;border-style:dashed}
+.bal{display:grid;gap:12px}
+.brow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:center}
+.brow .nm{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dtrack{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;height:8px}
+.dtrack span{display:flex;background:var(--edge-dim)} .dtrack span:first-child{justify-content:flex-end;border-radius:99px 0 0 99px} .dtrack span:last-child{border-radius:0 99px 99px 0}
+.dtrack i{display:block;height:100%}
+.dtrack span:first-child i{background:var(--bad);border-radius:99px 0 0 99px} .dtrack span:last-child i{background:var(--good);border-radius:0 99px 99px 0}
+.settle{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:10px 12px;border-radius:14px;border:1px solid var(--edge-dim);background:var(--glass)}
+.settle .who{overflow:hidden;text-overflow:ellipsis}
+.cats{display:grid;gap:11px}
+.cat{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:center}
+.cat .nm{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.track{grid-column:1/-1;height:7px;border-radius:99px;background:var(--edge-dim);overflow:hidden}
+.track i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--accent),var(--blob3))}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.tbl{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th{text-align:left;font-weight:500;color:var(--faint);font-size:11px;text-transform:uppercase;letter-spacing:.06em;padding:8px 10px;border-bottom:1px solid var(--edge-dim);white-space:nowrap}
+td{padding:9px 10px;border-bottom:1px solid var(--edge-dim)}
+td.r,th.r{text-align:right}
+tr:last-child td{border-bottom:0}
+.field{display:grid;gap:5px;min-width:0}
+.field>label,.lbl{font-size:12px;color:var(--muted);font-weight:500}
+input[type=text],input[type=date],input[type=search],select{
+  font:inherit;font-size:16px;color:var(--fg);background:var(--glass-strong);border:1px solid var(--edge-dim);border-radius:11px;padding:8px 11px;width:100%;min-width:0}
+input.big{font-family:var(--f-display);font-size:24px;font-weight:600;padding:8px 12px}
+.fgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.fgrid .full{grid-column:1/-1}
+.parts{display:grid;gap:6px}
+.part{display:grid;grid-template-columns:auto minmax(0,1fr) 110px;gap:10px;align-items:center;padding:6px 10px;border-radius:12px;border:1px solid var(--edge-dim);background:var(--glass)}
+.part.off{opacity:.55}
+.part input[type=checkbox]{width:18px;height:18px;accent-color:var(--accent)}
+.part .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.part .v{text-align:right;font-family:var(--f-mono);font-size:12.5px;color:var(--muted)}
+.part input[type=text]{text-align:right;padding:6px 9px;font-size:15px}
+.hint{font-size:12px;color:var(--muted);display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.hint.bad{color:var(--bad)}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{all:unset;cursor:pointer;padding:5px 10px;border-radius:99px;border:1px solid var(--edge-dim);background:var(--glass);font-size:13px}
+.chip[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft)}
+.chip:focus-visible{outline:2px solid var(--accent)}
+.emopick .chip{font-size:20px;padding:4px 8px}
+.mrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center}
+dialog{border:0;padding:0;background:transparent;color:var(--fg);max-width:min(560px,calc(100vw - 24px));width:100%;max-height:calc(100dvh - 24px)}
+dialog::backdrop{background:var(--scrim);backdrop-filter:blur(4px)}
+.modal{padding:20px;display:grid;gap:14px;background:var(--glass-strong)}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.modal{background:var(--bg2)}}
+.modal .actions{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
+.modal .actions .left{margin-right:auto}
+.fab{position:fixed;right:max(18px,env(safe-area-inset-right,0px));bottom:calc(18px + env(safe-area-inset-bottom,0px));z-index:8;display:flex;gap:8px}
+.fab .btn{padding:13px 18px;border-radius:16px;font-size:14px}
+.toast{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:50;padding:10px 16px;font-size:13px;max-width:calc(100vw - 32px)}
+.banner{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 16px}
+.banner span.txt{flex:1;min-width:200px;color:var(--muted)}
+@media (max-width:700px){
+  .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .stats .stat:first-child{grid-column:1/-1}
+  .two{grid-template-columns:minmax(0,1fr)}
+  .stat .v{font-size:20px}
+  .part{grid-template-columns:auto minmax(0,1fr) 96px}
+  .hide-sm{display:none}
+}
+</style>
+</head>
+<body>
+<div class="ambient" aria-hidden="true"><i></i><i></i><i></i></div>
+<div class="wrap">
+  <header class="bar glass">
+    <a class="brand" href="#"><b>÷</b>Dividi</a>
+    <span class="spacer"></span>
+    <button class="sync" id="sync" data-s="off" title="Stato del salvataggio"><i></i><span>Solo su questo dispositivo</span></button>
+    <a class="icon-btn" href="../" title="Torna a Vetro" aria-label="Torna a Vetro"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></a>
+  </header>
+
+  <div class="banner glass" id="loginBanner" hidden>
+    <span class="txt">Accedi con Google per salvare i gruppi nel tuo cloud di Vetro e ritrovarli uguali su telefono e PC.</span>
+    <button class="btn small" id="loginBtn">Accedi con Google</button>
+  </div>
+
+  <!-- elenco gruppi -->
+  <section class="view" id="vHome">
+    <div class="head">
+      <div><h1>Spese di gruppo</h1><p class="sub">Viaggi, case condivise, cene: segna chi paga, Dividi calcola chi deve cosa a chi.</p></div>
+      <button class="btn" id="newGroup">+ Nuovo gruppo</button>
+    </div>
+    <div class="groups" id="groups"></div>
+    <div id="archWrap" hidden>
+      <div class="eyebrow" style="margin:8px 2px">Archiviati</div>
+      <div class="groups" id="groupsArch"></div>
+    </div>
+  </section>
+
+  <!-- dettaglio gruppo -->
+  <section class="view" id="vGroup" hidden>
+    <div class="head">
+      <div class="t">
+        <a class="icon-btn" href="#" aria-label="Tutti i gruppi" title="Tutti i gruppi"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg></a>
+        <span class="emo" id="gEmo"></span>
+        <div style="min-width:0"><h1 id="gName"></h1><p class="sub" id="gSub"></p></div>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn ghost small" id="shareBtn">Condividi riepilogo</button>
+        <button class="btn ghost small" id="editGroup">Gruppo e persone</button>
+      </div>
+    </div>
+    <div class="stats">
+      <div class="stat glass" style="--g:var(--blob1)"><div class="t">Totale speso</div><div class="v" id="sTot"></div><div class="s" id="sTotS"></div></div>
+      <div class="stat glass" style="--g:var(--blob3)"><div class="t" id="sMineT">La tua parte</div><div class="v" id="sMine"></div><div class="s" id="sMineS"></div></div>
+      <div class="stat glass" style="--g:var(--blob2)"><div class="t">Il tuo saldo</div><div class="v" id="sBal"></div><div class="s" id="sBalS"></div></div>
+    </div>
+    <div><div class="seg" role="group" aria-label="Sezione" id="gTabs">
+      <button data-t="spese" aria-pressed="true">Spese</button><button data-t="saldi" aria-pressed="false">Saldi</button><button data-t="analisi" aria-pressed="false">Analisi</button>
+    </div></div>
+
+    <div id="tSpese" class="panel glass">
+      <div class="ph"><h2>Spese e rimborsi</h2><input type="search" id="q" placeholder="Cerca…" style="max-width:220px" aria-label="Cerca nelle spese"></div>
+      <div class="list" id="expList"></div>
+    </div>
+
+    <div id="tSaldi" class="two" hidden>
+      <div class="panel glass"><div class="ph"><h2>Saldi</h2><span class="faint" style="font-size:12px">verde: deve ricevere · rosso: deve dare</span></div><div class="bal" id="balList"></div></div>
+      <div class="panel glass"><div class="ph"><h2>Come saldare</h2><span class="faint" style="font-size:12px" id="setN"></span></div><div class="list" id="setList"></div></div>
+    </div>
+
+    <div id="tAnalisi" hidden class="view">
+      <div class="two">
+        <div class="panel glass"><div class="ph"><h2>Per categoria</h2></div><div class="cats" id="catList"></div></div>
+        <div class="panel glass"><div class="ph"><h2>Per mese</h2></div><div class="cats" id="monList"></div></div>
+      </div>
+      <div class="panel glass">
+        <div class="ph"><h2>Per persona</h2><button class="btn ghost small" id="csvBtn">Esporta CSV</button></div>
+        <div class="tbl"><table><thead><tr><th>Persona</th><th class="r">Ha pagato</th><th class="r">Sua parte</th><th class="r hide-sm">Rimborsi dati</th><th class="r hide-sm">Rimborsi ricevuti</th><th class="r">Saldo</th></tr></thead><tbody id="perTbl"></tbody></table></div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div class="fab" id="fab" hidden>
+  <button class="btn ghost" id="addTransfer" title="Registra un rimborso tra due persone">⇄ Rimborso</button>
+  <button class="btn" id="addExp">+ Spesa</button>
+</div>
+
+<!-- gruppo -->
+<dialog id="dGroup"><form class="modal glass" method="dialog" id="fGroup">
+  <h2 id="dGroupT">Nuovo gruppo</h2>
+  <div class="fgrid">
+    <div class="field full"><label for="grName">Nome</label><input type="text" id="grName" required maxlength="60" placeholder="Es. Vacanza in Puglia"></div>
+    <div class="field full"><span class="lbl">Icona</span><div class="chips emopick" id="grEmo"></div></div>
+    <div class="field"><label for="grCur">Valuta</label><select id="grCur"><option>EUR</option><option>USD</option><option>GBP</option><option>CHF</option><option>JPY</option></select></div>
+    <div class="field"><label for="grMe">Tu sei</label><select id="grMe"></select></div>
+    <div class="field full"><span class="lbl">Persone</span><div class="list" id="grMembers"></div>
+      <div class="mrow"><input type="text" id="grNew" placeholder="Aggiungi una persona" maxlength="40" aria-label="Nome della persona da aggiungere"><button type="button" class="btn ghost small" id="grAdd">Aggiungi</button></div>
+    </div>
+  </div>
+  <p class="hint bad" id="grErr" hidden></p>
+  <div class="actions">
+    <button type="button" class="btn ghost small left" id="grArchive" hidden>Archivia</button>
+    <button type="button" class="btn danger small" id="grDelete" hidden>Elimina</button>
+    <button type="button" class="btn ghost" data-close>Annulla</button>
+    <button type="submit" class="btn" id="grSave">Salva</button>
+  </div>
+</form></dialog>
+
+<!-- spesa -->
+<dialog id="dExp"><form class="modal glass" method="dialog" id="fExp">
+  <h2 id="dExpT">Nuova spesa</h2>
+  <div class="fgrid">
+    <div class="field full"><label for="exDesc">Descrizione</label><input type="text" id="exDesc" required maxlength="80" placeholder="Es. Cena al ristorante"></div>
+    <div class="field"><label for="exAmt">Importo</label><input type="text" class="big" id="exAmt" inputmode="decimal" required placeholder="0,00" autocomplete="off"></div>
+    <div class="field"><label for="exDate">Data</label><input type="date" id="exDate" required></div>
+    <div class="field"><label for="exPayer">Pagato da</label><select id="exPayer"></select></div>
+    <div class="field"><label for="exCat">Categoria</label><select id="exCat"></select></div>
+    <div class="field full"><span class="lbl">Come si divide</span>
+      <div class="seg" role="group" aria-label="Modo di divisione" id="exMode">
+        <button type="button" data-m="equal" aria-pressed="true">In parti uguali</button><button type="button" data-m="exact" aria-pressed="false">Importi</button><button type="button" data-m="shares" aria-pressed="false">Quote</button><button type="button" data-m="percent" aria-pressed="false">%</button>
+      </div>
+    </div>
+    <div class="field full"><div class="parts" id="exParts"></div><p class="hint" id="exHint"></p></div>
+  </div>
+  <div class="actions">
+    <button type="button" class="btn danger small left" id="exDelete" hidden>Elimina</button>
+    <button type="button" class="btn ghost" data-close>Annulla</button>
+    <button type="submit" class="btn" id="exSave">Salva</button>
+  </div>
+</form></dialog>
+
+<!-- rimborso -->
+<dialog id="dTr"><form class="modal glass" method="dialog" id="fTr">
+  <h2 id="dTrT">Rimborso</h2>
+  <p class="muted" style="margin:0">Soldi dati da una persona all'altra per pareggiare i conti.</p>
+  <div class="fgrid">
+    <div class="field"><label for="trFrom">Chi ha dato</label><select id="trFrom"></select></div>
+    <div class="field"><label for="trTo">A chi</label><select id="trTo"></select></div>
+    <div class="field"><label for="trAmt">Importo</label><input type="text" class="big" id="trAmt" inputmode="decimal" required placeholder="0,00" autocomplete="off"></div>
+    <div class="field"><label for="trDate">Data</label><input type="date" id="trDate" required></div>
+  </div>
+  <p class="hint bad" id="trErr" hidden></p>
+  <div class="actions">
+    <button type="button" class="btn danger small left" id="trDelete" hidden>Elimina</button>
+    <button type="button" class="btn ghost" data-close>Annulla</button>
+    <button type="submit" class="btn">Salva</button>
+  </div>
+</form></dialog>
+
+<div class="toast glass" id="toast" role="status" hidden></div>
+
+<script type="module">
+// ================= dati e calcoli (tutto in centesimi, niente arrotondamenti persi) =================
+const CATS = [
+  ['cibo','🍝','Cibo e ristoranti'], ['spesa','🛒','Spesa'], ['alloggio','🏠','Alloggio e affitto'],
+  ['trasporti','🚗','Trasporti'], ['svago','🎉','Svago'], ['bollette','💡','Bollette'], ['altro','📦','Altro'],
+];
+const CAT = Object.fromEntries(CATS.map(([k,e,n]) => [k,{e,n}]));
+const EMOJI = ['✈️','🏖️','🏔️','🏠','🍕','🎉','🚗','⛺','🎓','⚽','💼','🎁'];
+const MODE_LABEL = {equal:'in parti uguali', exact:'per importi', shares:'per quote', percent:'in percentuale'};
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+const todayISO = () => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); };
+const clone = o => JSON.parse(JSON.stringify(o ?? {}));
+const DEC = c => (c === 'JPY' ? 0 : 2);
+const fmtCache = {};
+const money = (cents, cur = 'EUR') => {
+  const f = fmtCache[cur] ||= new Intl.NumberFormat('it-IT', {style:'currency', currency:cur, minimumFractionDigits:DEC(cur), maximumFractionDigits:DEC(cur)});
+  return f.format(cents / 10 ** DEC(cur));
+};
+// "12,50" / "12.50" / "1.234,5" → centesimi (o null)
+function parseAmount(s, cur = 'EUR') {
+  s = String(s || '').trim().replace(/\s|€|\$|£/g, '');
+  if (!s) return null;
+  if (s.includes(',') && s.includes('.')) s = s.lastIndexOf(',') > s.lastIndexOf('.') ? s.replace(/\./g, '').replace(',', '.') : s.replace(/,/g, '');
+  else s = s.replace(',', '.');
+  if (!/^\d*\.?\d*$/.test(s) || s === '.') return null;
+  const n = Math.round(parseFloat(s) * 10 ** DEC(cur));
+  return Number.isFinite(n) ? n : null;
+}
+const fmtInput = (cents, cur) => (cents / 10 ** DEC(cur)).toFixed(DEC(cur)).replace('.', ',');
+
+// divide `total` secondo i pesi col metodo dei resti più grandi: la somma torna sempre al centesimo
+function allocate(total, weights) {
+  const ids = Object.keys(weights).filter(k => weights[k] > 0);
+  const W = ids.reduce((s, k) => s + weights[k], 0);
+  const out = {};
+  if (!W) return out;
+  let used = 0;
+  const rest = ids.map(k => { const raw = total * weights[k] / W; out[k] = Math.floor(raw); used += out[k]; return [k, raw - out[k]]; });
+  rest.sort((a, b) => b[1] - a[1] || ids.indexOf(a[0]) - ids.indexOf(b[0]));
+  for (let i = 0; i < total - used; i++) out[rest[i % rest.length][0]]++;
+  return out;
+}
+// quanto tocca a ciascuno di una spesa
+function owed(e) {
+  const p = e.split?.parts || {};
+  if (e.split?.mode === 'exact') return Object.fromEntries(Object.entries(p).filter(([, v]) => v > 0));
+  if (e.split?.mode === 'equal') return allocate(e.amount, Object.fromEntries(Object.keys(p).filter(k => p[k]).map(k => [k, 1])));
+  return allocate(e.amount, p); // quote e percentuali sono pesi
+}
+// riepilogo del gruppo: pagato, parte, rimborsi, saldo
+function summary(g) {
+  const per = {};
+  g.members.forEach(m => per[m.id] = {paid:0, share:0, sent:0, recv:0});
+  const add = (id, k, v) => { (per[id] ||= {paid:0, share:0, sent:0, recv:0})[k] += v; };
+  let total = 0;
+  for (const e of g.expenses) {
+    if (e.kind === 'transfer') { add(e.payer, 'sent', e.amount); add(e.to, 'recv', e.amount); continue; }
+    total += e.amount; add(e.payer, 'paid', e.amount);
+    for (const [k, v] of Object.entries(owed(e))) add(k, 'share', v);
+  }
+  for (const k in per) per[k].bal = per[k].paid - per[k].share + per[k].sent - per[k].recv;
+  return {per, total};
+}
+// il minor numero (quasi) di pagamenti per chiudere i conti: chi deve di più paga chi deve ricevere di più
+function settle(per) {
+  const cr = [], db = [];
+  for (const [k, v] of Object.entries(per)) { if (v.bal > 0) cr.push([k, v.bal]); else if (v.bal < 0) db.push([k, -v.bal]); }
+  cr.sort((a, b) => b[1] - a[1]); db.sort((a, b) => b[1] - a[1]);
+  const out = []; let i = 0, j = 0;
+  while (i < db.length && j < cr.length) {
+    const x = Math.min(db[i][1], cr[j][1]);
+    if (x > 0) out.push({from:db[i][0], to:cr[j][0], amount:x});
+    db[i][1] -= x; cr[j][1] -= x;
+    if (!db[i][1]) i++; if (!cr[j][1]) j++;
+  }
+  return out;
+}
+window.__dividi = {allocate, owed, summary, settle, parseAmount}; // per i test
+
+// ================= archivio: subito in locale, poi nel cloud di Vetro (vetro/antonio/docs/sp-*) =================
+const LS = 'dividi-v1';
+const S = {groups:{}, cloud:null, user:null, cur:null, tab:'spese'};
+try { S.groups = JSON.parse(localStorage.getItem(LS) || '{}').groups || {}; } catch { S.groups = {}; }
+const persistLocal = () => { try { localStorage.setItem(LS, JSON.stringify({groups:S.groups})); } catch {} };
+
+function setSync(s, txt) { const el = $('sync'); el.dataset.s = s; el.querySelector('span').textContent = txt; }
+
+async function saveGroup(g) {
+  g.updated = Date.now();
+  S.groups[g.id] = g; persistLocal(); render();
+  if (S.cloud && S.user) {
+    setSync('wait', 'Salvataggio…');
+    try { await S.cloud.put(g); delete g._local; persistLocal(); }
+    catch { setSync('wait', 'In attesa di rete'); }
+  } else { g._local = true; persistLocal(); }
+}
+async function removeGroup(id) {
+  delete S.groups[id]; persistLocal(); render();
+  if (S.cloud && S.user) { try { await S.cloud.del(id); } catch {} }
+}
+
+async function startCloud() {
+  try {
+    const [{initializeApp}, au, fsm, {firebaseConfig}] = await Promise.all([
+      import('https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js'),
+      import('https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js'),
+      import('https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js'),
+      import('../firebase-config.js'),
+    ]);
+    const app = initializeApp(firebaseConfig);
+    const auth = au.getAuth(app);
+    const db = fsm.initializeFirestore(app, {localCache: fsm.persistentLocalCache()});
+    const col = fsm.collection(db, 'vetro', 'antonio', 'docs');
+    S.cloud = {
+      put: g => { const d = clone(g); delete d._local; return fsm.setDoc(fsm.doc(col, 'sp-' + g.id), d); },
+      del: id => fsm.deleteDoc(fsm.doc(col, 'sp-' + id)),
+      login: () => au.signInWithPopup(auth, new au.GoogleAuthProvider()),
+    };
+    let unsub = null;
+    au.onAuthStateChanged(auth, user => {
+      S.user = user; unsub && unsub(); unsub = null;
+      $('loginBanner').hidden = !!user;
+      if (!user) { setSync('off', 'Solo su questo dispositivo'); return; }
+      setSync('wait', 'Sincronizzo…');
+      const q = fsm.query(col, fsm.where(fsm.documentId(), '>=', 'sp-'), fsm.where(fsm.documentId(), '<', 'sp.'));
+      let first = true;
+      unsub = fsm.onSnapshot(q, {includeMetadataChanges:true}, snap => {
+        const remote = {};
+        snap.docs.forEach(d => { const g = d.data(); if (g && g.id) remote[g.id] = g; });
+        // i gruppi creati prima di accedere salgono nel cloud
+        const pending = Object.values(S.groups).filter(g => g._local && (!remote[g.id] || (remote[g.id].updated || 0) < g.updated));
+        pending.forEach(g => { remote[g.id] = g; S.cloud.put(g).then(() => { delete g._local; persistLocal(); }).catch(() => {}); });
+        if (first || !snap.metadata.fromCache || Object.keys(remote).length) S.groups = remote;
+        first = false;
+        persistLocal(); render();
+        setSync(snap.metadata.hasPendingWrites || snap.metadata.fromCache ? 'wait' : 'ok', snap.metadata.hasPendingWrites ? 'Salvataggio…' : snap.metadata.fromCache ? 'Offline' : 'Nel cloud');
+      }, () => setSync('wait', 'Cloud non raggiungibile'));
+    });
+  } catch {
+    setSync('off', 'Solo su questo dispositivo');
+  }
+}
+async function doLogin() {
+  if (!S.cloud) { toast('Il cloud non è raggiungibile ora: i dati restano su questo dispositivo.'); return; }
+  try { await S.cloud.login(); } catch (e) { if (e?.code !== 'auth/popup-closed-by-user') toast('Accesso non riuscito.'); }
+}
+$('loginBtn').onclick = doLogin;
+$('sync').onclick = () => { if (!S.user) doLogin(); else toast('I gruppi sono salvati nel tuo cloud di Vetro.'); };
+
+// ================= interfaccia =================
+let toastT;
+function toast(m) { const t = $('toast'); t.textContent = m; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => t.hidden = true, 3800); }
+document.querySelectorAll('dialog').forEach(d => d.addEventListener('click', e => { if (e.target === d || e.target.closest('[data-close]')) d.close(); }));
+
+const grp = () => S.groups[S.cur];
+const nameOf = (g, id) => g.members.find(m => m.id === id)?.name ?? '—';
+const fmtDay = iso => new Date(iso + 'T12:00').toLocaleDateString('it-IT', {weekday:'short', day:'numeric', month:'long', year: iso.slice(0, 4) === String(new Date().getFullYear()) ? undefined : 'numeric'});
+
+function route() { $('q').value = ''; S.tab = 'spese'; render(); scrollTo(0, 0); }
+window.addEventListener('hashchange', route);
+
+function render() {
+  const m = location.hash.match(/^#g=(.+)$/);
+  S.cur = m && S.groups[decodeURIComponent(m[1])] ? decodeURIComponent(m[1]) : null;
+  const g = grp();
+  if (!g) document.title = 'Dividi';
+  $('vHome').hidden = !!g; $('vGroup').hidden = !g; $('fab').hidden = !g;
+  g ? renderGroup(g) : renderHome();
+}
+
+function renderHome() {
+  const all = Object.values(S.groups).sort((a, b) => (b.updated || 0) - (a.updated || 0));
+  const card = g => {
+    const {per, total} = summary(g);
+    const me = g.me && per[g.me];
+    let pill = '<span class="pill info">Nessuna spesa</span>';
+    if (g.expenses.some(e => e.kind !== 'transfer')) {
+      if (!me || Math.abs(me.bal) < 1) pill = '<span class="pill ok">Sei in pari</span>';
+      else pill = me.bal > 0 ? `<span class="pill ok">Ti devono ${money(me.bal, g.currency)}</span>` : `<span class="pill ko">Devi ${money(-me.bal, g.currency)}</span>`;
+    }
+    return `<a class="gcard glass" href="#g=${encodeURIComponent(g.id)}">
+      <div class="top"><span class="emo">${esc(g.emoji || '👥')}</span><div><div class="nm">${esc(g.name)}</div><div class="faint" style="font-size:12px">${g.members.length} persone · ${g.expenses.filter(e => e.kind !== 'transfer').length} spese</div></div></div>
+      <div class="foot"><span class="amt">${money(total, g.currency)}</span>${pill}</div></a>`;
+  };
+  const act = all.filter(g => !g.archived), arch = all.filter(g => g.archived);
+  $('groups').innerHTML = act.length ? act.map(card).join('') :
+    `<div class="glass empty" style="grid-column:1/-1"><div class="big">🧾</div><h2>Nessun gruppo</h2><p>Crea un gruppo per un viaggio, la casa o una cena, aggiungi le persone e inizia a segnare le spese.</p><button class="btn" data-new>+ Crea il primo gruppo</button></div>`;
+  $('archWrap').hidden = !arch.length;
+  $('groupsArch').innerHTML = arch.map(card).join('');
+}
+
+function renderGroup(g) {
+  document.title = g.name + ' · Dividi';
+  const cur = g.currency;
+  const {per, total} = summary(g);
+  $('gEmo').textContent = g.emoji || '👥';
+  $('gName').textContent = g.name;
+  $('gSub').textContent = g.members.map(m => m.name).join(', ') + (g.archived ? ' · archiviato' : '');
+  const spese = g.expenses.filter(e => e.kind !== 'transfer');
+  $('sTot').textContent = money(total, cur);
+  $('sTotS').textContent = spese.length ? `${spese.length} spese, ${money(Math.round(total / Math.max(1, g.members.length)), cur)} a testa in media` : 'ancora nessuna spesa';
+  const me = g.me && per[g.me];
+  $('sMineT').textContent = me ? 'La tua parte' : 'Persone';
+  $('sMine').textContent = me ? money(me.share, cur) : String(g.members.length);
+  $('sMineS').textContent = me ? `hai pagato ${money(me.paid, cur)}` : 'indica chi sei in "Gruppo e persone"';
+  const sb = $('sBal');
+  if (me) {
+    sb.textContent = Math.abs(me.bal) < 1 ? 'In pari' : (me.bal > 0 ? '+' : '−') + money(Math.abs(me.bal), cur);
+    sb.className = 'v ' + (me.bal > 0 ? 'pos' : me.bal < 0 ? 'neg' : '');
+    $('sBalS').textContent = Math.abs(me.bal) < 1 ? 'nessuno ti deve niente' : me.bal > 0 ? 'devi ricevere' : 'devi dare';
+  } else { sb.textContent = '—'; sb.className = 'v'; $('sBalS').textContent = ''; }
+
+  document.querySelectorAll('#gTabs button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.t === S.tab)));
+  $('tSpese').hidden = S.tab !== 'spese'; $('tSaldi').hidden = S.tab !== 'saldi'; $('tAnalisi').hidden = S.tab !== 'analisi';
+
+  // --- spese
+  const q = $('q').value.trim().toLowerCase();
+  const list = g.expenses.slice().sort((a, b) => b.date.localeCompare(a.date) || (b.created || 0) - (a.created || 0))
+    .filter(e => !q || (e.desc || '').toLowerCase().includes(q) || nameOf(g, e.payer).toLowerCase().includes(q) || (e.to && nameOf(g, e.to).toLowerCase().includes(q)));
+  let html = '', last = '';
+  for (const e of list) {
+    if (e.date !== last) { html += `<div class="daylbl">${esc(fmtDay(e.date))}</div>`; last = e.date; }
+    if (e.kind === 'transfer') {
+      html += `<button class="item transfer" data-e="${e.id}"><span class="emo sm">⇄</span><div style="min-width:0"><div class="tt">${esc(nameOf(g, e.payer))} → ${esc(nameOf(g, e.to))}</div><div class="meta">Rimborso</div></div><div class="r"><span class="amt">${money(e.amount, cur)}</span></div></button>`;
+    } else {
+      const o = owed(e), mine = g.me ? (o[g.me] || 0) : null;
+      const n = Object.keys(o).length;
+      let mineTxt = '';
+      if (g.me) {
+        const net = (e.payer === g.me ? e.amount : 0) - (mine || 0);
+        mineTxt = !mine && e.payer !== g.me ? '<span class="meta">non ti riguarda</span>' : net > 0 ? `<span class="meta pos">ti devono ${money(net, cur)}</span>` : net < 0 ? `<span class="meta neg">tua parte ${money(-net, cur)}</span>` : '<span class="meta">pari</span>';
+      }
+      html += `<button class="item" data-e="${e.id}"><span class="emo sm">${CAT[e.cat]?.e || '📦'}</span><div style="min-width:0"><div class="tt">${esc(e.desc)}</div><div class="meta">Pagato da ${esc(nameOf(g, e.payer))} · ${n === g.members.length ? 'tra tutti' : 'tra ' + n} ${e.split.mode !== 'equal' ? '· ' + MODE_LABEL[e.split.mode] : ''}</div></div><div class="r"><span class="amt">${money(e.amount, cur)}</span>${mineTxt}</div></button>`;
+    }
+  }
+  $('expList').innerHTML = html || (q ? '<p class="muted" style="margin:0">Nessuna spesa trovata.</p>' :
+    `<div class="empty"><div class="big">💸</div><p>Nessuna spesa. Tocca <b>+ Spesa</b> per aggiungere la prima: chi ha pagato, quanto e tra chi dividerla.</p></div>`);
+
+  // --- saldi
+  const maxB = Math.max(1, ...Object.values(per).map(v => Math.abs(v.bal)));
+  $('balList').innerHTML = g.members.map(m => {
+    const b = per[m.id]?.bal || 0, w = Math.round(Math.abs(b) / maxB * 100);
+    return `<div class="brow"><span class="nm">${esc(m.name)}${m.id === g.me ? ' <span class="faint">(tu)</span>' : ''}</span><span class="amt ${b > 0 ? 'pos' : b < 0 ? 'neg' : 'faint'}">${b ? (b > 0 ? '+' : '−') + money(Math.abs(b), cur) : 'in pari'}</span>
+      <div class="dtrack" aria-hidden="true"><span>${b < 0 ? `<i style="width:${w}%"></i>` : ''}</span><span>${b > 0 ? `<i style="width:${w}%"></i>` : ''}</span></div></div>`;
+  }).join('');
+  const st = settle(per);
+  $('setN').textContent = st.length ? `${st.length} ${st.length === 1 ? 'pagamento' : 'pagamenti'}` : '';
+  $('setList').innerHTML = st.length ? st.map((t, i) => `<div class="settle"><span class="who"><b>${esc(nameOf(g, t.from))}</b> dà a <b>${esc(nameOf(g, t.to))}</b></span><span class="amt">${money(t.amount, cur)}</span><button class="btn small ghost" data-settle="${i}" title="Registra il rimborso">Fatto</button></div>`).join('')
+    : `<div class="empty"><div class="big">✅</div><p>${spese.length ? 'Tutti in pari: nessuno deve niente a nessuno.' : 'Quando aggiungi le spese, qui trovi chi deve dare quanto e a chi.'}</p></div>`;
+  S._settle = st;
+
+  // --- analisi
+  const byCat = {}, byMon = {};
+  spese.forEach(e => { byCat[e.cat] = (byCat[e.cat] || 0) + e.amount; const m = e.date.slice(0, 7); byMon[m] = (byMon[m] || 0) + e.amount; });
+  const bars = (rows, lbl) => { const mx = Math.max(1, ...rows.map(r => r[1])); return rows.length ? rows.map(([k, v]) => `<div class="cat"><span class="nm">${lbl(k)}</span><span class="amt">${money(v, cur)} <span class="faint">${total ? Math.round(v / total * 100) : 0}%</span></span><div class="track"><i style="width:${Math.max(2, v / mx * 100)}%"></i></div></div>`).join('') : '<p class="muted" style="margin:0">Nessuna spesa.</p>'; };
+  $('catList').innerHTML = bars(Object.entries(byCat).sort((a, b) => b[1] - a[1]), k => `${CAT[k]?.e || '📦'} ${esc(CAT[k]?.n || 'Altro')}`);
+  $('monList').innerHTML = bars(Object.entries(byMon).sort((a, b) => b[0].localeCompare(a[0])), k => { const s = new Date(k + '-15').toLocaleDateString('it-IT', {month:'long', year:'numeric'}); return s[0].toUpperCase() + s.slice(1); });
+  $('perTbl').innerHTML = g.members.map(m => { const p = per[m.id] || {paid:0, share:0, sent:0, recv:0, bal:0};
+    return `<tr><td>${esc(m.name)}</td><td class="r amt">${money(p.paid, cur)}</td><td class="r amt">${money(p.share, cur)}</td><td class="r amt hide-sm">${money(p.sent, cur)}</td><td class="r amt hide-sm">${money(p.recv, cur)}</td><td class="r amt ${p.bal > 0 ? 'pos' : p.bal < 0 ? 'neg' : ''}">${(p.bal > 0 ? '+' : p.bal < 0 ? '−' : '') + money(Math.abs(p.bal), cur)}</td></tr>`; }).join('');
+}
+
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-new]'); if (t) openGroup(null);
+});
+$('newGroup').onclick = () => openGroup(null);
+$('editGroup').onclick = () => openGroup(grp());
+$('gTabs').onclick = e => { const b = e.target.closest('button'); if (b) { S.tab = b.dataset.t; render(); } };
+$('q').oninput = () => render();
+$('expList').onclick = e => { const b = e.target.closest('[data-e]'); if (!b) return; const x = grp().expenses.find(z => z.id === b.dataset.e); x.kind === 'transfer' ? openTransfer(x) : openExpense(x); };
+$('setList').onclick = async e => {
+  const b = e.target.closest('[data-settle]'); if (!b) return;
+  const t = S._settle[+b.dataset.settle], g = clone(grp());
+  g.expenses.push({id:uid(), kind:'transfer', payer:t.from, to:t.to, amount:t.amount, date:todayISO(), created:Date.now()});
+  await saveGroup(g); toast(`Registrato: ${nameOf(g, t.from)} ha dato ${money(t.amount, g.currency)} a ${nameOf(g, t.to)}.`);
+};
+$('addExp').onclick = () => openExpense(null);
+$('addTransfer').onclick = () => openTransfer(null);
+
+// ---------- gruppo ----------
+let gDraft = null;
+function openGroup(g) {
+  gDraft = g ? clone(g) : {id:uid(), name:'', emoji:EMOJI[0], currency:'EUR', members:[], expenses:[], created:Date.now()};
+  if (!g) { const myName = localStorage.getItem('dividi-me') || ''; if (myName) { const id = uid(); gDraft.members.push({id, name:myName}); gDraft.me = id; } }
+  $('dGroupT').textContent = g ? 'Gruppo e persone' : 'Nuovo gruppo';
+  $('grName').value = gDraft.name; $('grCur').value = gDraft.currency;
+  $('grCur').disabled = !!(g && g.expenses.length);
+  $('grDelete').hidden = !g; $('grArchive').hidden = !g;
+  $('grArchive').textContent = g?.archived ? 'Riattiva' : 'Archivia';
+  $('grErr').hidden = true; $('grNew').value = '';
+  drawGroupDlg();
+  $('dGroup').showModal();
+  if (!g) $('grName').focus();
+}
+function drawGroupDlg() {
+  $('grEmo').innerHTML = EMOJI.map(x => `<button type="button" class="chip" aria-pressed="${x === gDraft.emoji}" data-emo="${x}">${x}</button>`).join('');
+  const used = new Set(gDraft.expenses.flatMap(e => [e.payer, e.to, ...Object.keys(e.split?.parts || {})]));
+  $('grMembers').innerHTML = gDraft.members.length ? gDraft.members.map(m => `<div class="mrow"><input type="text" value="${esc(m.name)}" data-mn="${m.id}" maxlength="40" aria-label="Nome"><button type="button" class="icon-btn" data-mdel="${m.id}" ${used.has(m.id) ? 'disabled title="Ha delle spese: non si può togliere" style="opacity:.35;cursor:not-allowed"' : 'title="Togli"'} aria-label="Togli ${esc(m.name)}">✕</button></div>`).join('')
+    : '<p class="faint" style="margin:0;font-size:13px">Aggiungi te e le persone con cui dividi le spese.</p>';
+  $('grMe').innerHTML = '<option value="">— nessuno —</option>' + gDraft.members.map(m => `<option value="${m.id}" ${m.id === gDraft.me ? 'selected' : ''}>${esc(m.name)}</option>`).join('');
+}
+$('grEmo').onclick = e => { const b = e.target.closest('[data-emo]'); if (b) { gDraft.emoji = b.dataset.emo; drawGroupDlg(); } };
+$('grMembers').oninput = e => { const i = e.target.closest('[data-mn]'); if (i) { gDraft.members.find(m => m.id === i.dataset.mn).name = i.value; const o = $('grMe').querySelector(`option[value="${i.dataset.mn}"]`); if (o) o.textContent = i.value; } };
+$('grMembers').onclick = e => { const b = e.target.closest('[data-mdel]'); if (b && !b.disabled) { gDraft.members = gDraft.members.filter(m => m.id !== b.dataset.mdel); if (gDraft.me === b.dataset.mdel) gDraft.me = ''; drawGroupDlg(); } };
+$('grMe').onchange = e => gDraft.me = e.target.value;
+function addMember() {
+  const n = $('grNew').value.trim(); if (!n) return;
+  if (gDraft.members.some(m => m.name.trim().toLowerCase() === n.toLowerCase())) { $('grErr').textContent = `${n} c'è già.`; $('grErr').hidden = false; return; }
+  const id = uid(); gDraft.members.push({id, name:n});
+  if (!gDraft.me && gDraft.members.length === 1) gDraft.me = id;
+  $('grNew').value = ''; $('grErr').hidden = true; drawGroupDlg(); $('grNew').focus();
+}
+$('grAdd').onclick = addMember;
+$('grNew').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); addMember(); } };
+$('fGroup').onsubmit = async e => {
+  e.preventDefault();
+  if ($('grNew').value.trim()) addMember();
+  gDraft.name = $('grName').value.trim(); gDraft.currency = $('grCur').value;
+  gDraft.members.forEach(m => m.name = m.name.trim());
+  const err = !gDraft.name ? 'Dai un nome al gruppo.' : gDraft.members.length < 2 ? 'Servono almeno due persone.' : gDraft.members.some(m => !m.name) ? 'Ogni persona deve avere un nome.' : '';
+  if (err) { $('grErr').textContent = err; $('grErr').hidden = false; return; }
+  const isNew = !S.groups[gDraft.id];
+  if (gDraft.me) { const n = gDraft.members.find(m => m.id === gDraft.me)?.name; if (n) localStorage.setItem('dividi-me', n); }
+  $('dGroup').close();
+  await saveGroup(gDraft);
+  if (isNew) location.hash = 'g=' + encodeURIComponent(gDraft.id);
+};
+$('grArchive').onclick = async () => { const g = clone(S.groups[gDraft.id]); g.archived = !g.archived; $('dGroup').close(); await saveGroup(g); toast(g.archived ? 'Gruppo archiviato.' : 'Gruppo riattivato.'); };
+$('grDelete').onclick = async () => {
+  if (!confirm(`Eliminare il gruppo "${gDraft.name}" con tutte le sue spese? Non si può annullare.`)) return;
+  $('dGroup').close(); location.hash = ''; await removeGroup(gDraft.id); toast('Gruppo eliminato.');
+};
+
+// ---------- spesa ----------
+let xDraft = null;
+$('exCat').innerHTML = CATS.map(([k, e, n]) => `<option value="${k}">${e} ${n}</option>`).join('');
+function openExpense(x) {
+  const g = grp();
+  const everyone = Object.fromEntries(g.members.map(m => [m.id, 1]));
+  xDraft = x ? clone(x) : {id:uid(), kind:'expense', desc:'', amount:0, payer:g.me || g.members[0].id, date:todayISO(), cat:'cibo', split:{mode:'equal', parts:everyone}, created:Date.now()};
+  // valori di partenza per ogni modo, così cambiare modo non perde quello che hai scritto
+  xDraft._in = {exact:{}, shares:{}, percent:{}};
+  const cur = g.currency;
+  if (xDraft.split.mode === 'exact') for (const [k, v] of Object.entries(xDraft.split.parts)) xDraft._in.exact[k] = fmtInput(v, cur);
+  if (xDraft.split.mode === 'shares' || xDraft.split.mode === 'percent') for (const [k, v] of Object.entries(xDraft.split.parts)) xDraft._in[xDraft.split.mode][k] = String(v).replace('.', ',');
+  xDraft._eq = xDraft.split.mode === 'equal' ? {...xDraft.split.parts} : Object.fromEntries(Object.keys(owed(xDraft)).map(k => [k, 1]));
+  $('dExpT').textContent = x ? 'Modifica spesa' : 'Nuova spesa';
+  $('exDesc').value = xDraft.desc; $('exAmt').value = x ? fmtInput(x.amount, cur) : ''; $('exDate').value = xDraft.date; $('exCat').value = xDraft.cat;
+  $('exPayer').innerHTML = g.members.map(m => `<option value="${m.id}">${esc(m.name)}</option>`).join(''); $('exPayer').value = xDraft.payer;
+  $('exDelete').hidden = !x; catTouched = false;
+  drawParts();
+  $('dExp').showModal();
+  if (!x) $('exDesc').focus();
+}
+function readParts() {
+  const g = grp(), cur = g.currency, m = xDraft.split.mode, amount = parseAmount($('exAmt').value, cur) || 0;
+  let parts = {}, ok = true, msg = '';
+  if (m === 'equal') {
+    parts = Object.fromEntries(Object.entries(xDraft._eq).filter(([, v]) => v));
+    const n = Object.keys(parts).length;
+    ok = n > 0; msg = n ? `${money(Math.floor(amount / n), cur)} a testa${amount % n ? ' (qualche centesimo in più a qualcuno)' : ''}` : 'Scegli almeno una persona.';
+  } else if (m === 'exact') {
+    let s = 0;
+    for (const [k, v] of Object.entries(xDraft._in.exact)) { const c = parseAmount(v, cur); if (c) { parts[k] = c; s += c; } }
+    const diff = amount - s; ok = amount > 0 && diff === 0;
+    msg = diff === 0 ? 'Gli importi tornano.' : diff > 0 ? `Mancano ${money(diff, cur)}` : `Hai superato di ${money(-diff, cur)}`;
+  } else {
+    let s = 0;
+    for (const [k, v] of Object.entries(xDraft._in[m])) { const n = parseFloat(String(v).replace(',', '.')); if (n > 0) { parts[k] = n; s += n; } }
+    if (m === 'percent') { ok = Math.abs(s - 100) < 0.001; msg = ok ? 'Le percentuali fanno 100%.' : `Totale ${String(+s.toFixed(2)).replace('.', ',')}% su 100%`; }
+    else { ok = s > 0; msg = ok ? `${String(+s.toFixed(2)).replace('.', ',')} quote in tutto` : 'Dai almeno una quota.'; }
+  }
+  return {parts, ok, msg, amount};
+}
+function drawParts() {
+  const g = grp(), m = xDraft.split.mode, cur = g.currency;
+  document.querySelectorAll('#exMode button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.m === m)));
+  const r = readParts();
+  const preview = r.amount && Object.keys(r.parts).length ? owed({amount:r.amount, split:{mode:m, parts:r.parts}}) : {};
+  $('exParts').innerHTML = g.members.map(p => {
+    if (m === 'equal') {
+      const on = !!xDraft._eq[p.id];
+      return `<label class="part ${on ? '' : 'off'}"><input type="checkbox" data-eq="${p.id}" ${on ? 'checked' : ''}><span class="nm">${esc(p.name)}</span><span class="v">${on && preview[p.id] != null ? money(preview[p.id], cur) : '—'}</span></label>`;
+    }
+    const v = xDraft._in[m][p.id] ?? '';
+    const ph = m === 'exact' ? '0,00' : m === 'percent' ? '%' : 'quote';
+    return `<div class="part"><span class="faint" style="font-family:var(--f-mono);font-size:12px;min-width:54px">${preview[p.id] != null && m !== 'exact' ? money(preview[p.id], cur) : ''}</span><span class="nm">${esc(p.name)}</span><input type="text" inputmode="decimal" data-in="${p.id}" value="${esc(v)}" placeholder="${ph}" aria-label="${esc(p.name)}: ${ph}"></div>`;
+  }).join('');
+  updateHint(r);
+}
+function updateHint(r = readParts()) {
+  const h = $('exHint'); h.textContent = r.msg; h.classList.toggle('bad', !r.ok && !!r.amount);
+  $('exSave').disabled = !(r.ok && r.amount > 0);
+  // anteprima per quote/% senza ridisegnare (non perdere il cursore)
+  const m = xDraft.split.mode;
+  if (m === 'shares' || m === 'percent') {
+    const pv = r.amount && Object.keys(r.parts).length ? owed({amount:r.amount, split:{mode:m, parts:r.parts}}) : {};
+    document.querySelectorAll('#exParts .part').forEach((row, i) => { const id = grp().members[i].id; row.firstElementChild.textContent = pv[id] != null ? money(pv[id], grp().currency) : ''; });
+  }
+}
+$('exMode').onclick = e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const g = grp(), m = b.dataset.m, amt = parseAmount($('exAmt').value, g.currency) || 0;
+  // precompila in modo sensato partendo da chi era selezionato
+  const sel = Object.keys(xDraft._eq).filter(k => xDraft._eq[k]);
+  if (m === 'exact' && !Object.keys(xDraft._in.exact).length && amt && sel.length) { const a = allocate(amt, Object.fromEntries(sel.map(k => [k, 1]))); for (const k in a) xDraft._in.exact[k] = fmtInput(a[k], g.currency); }
+  if (m === 'shares' && !Object.keys(xDraft._in.shares).length) sel.forEach(k => xDraft._in.shares[k] = '1');
+  if (m === 'percent' && !Object.keys(xDraft._in.percent).length && sel.length) { const base = Math.floor(10000 / sel.length) / 100; sel.forEach((k, i) => xDraft._in.percent[k] = String(i === 0 ? +(100 - base * (sel.length - 1)).toFixed(2) : base).replace('.', ',')); }
+  xDraft.split.mode = m; drawParts();
+};
+// categoria indovinata dalla descrizione (solo finché non la scegli tu)
+const GUESS = [
+  ['cibo', /cena|pranzo|colazion|ristor|pizz|bar\b|caff|aperitiv|gelat|sushi|trattori|osteria|panin|birr/i],
+  ['spesa', /spesa|supermerc|conad|coop|esselunga|lidl|carrefour|eurospin|pam\b|market/i],
+  ['alloggio', /hotel|airbnb|b&b|affitto|casa|apparta|ostello|booking|campeggio|condomin/i],
+  ['trasporti', /benzin|gasolio|carburant|treno|taxi|uber|autostrad|pedagg|parchegg|volo|aereo|traghett|bus|metro|noleggio/i],
+  ['bollette', /bolletta|luce|gas\b|acqua|internet|wifi|telefon|enel|tari/i],
+  ['svago', /cinema|concerto|muse|biglietto|discotec|serata|spiaggia|lido|ombrellon|escursion|regalo/i],
+];
+let catTouched = false;
+$('exCat').onchange = () => catTouched = true;
+$('exDesc').oninput = () => { if (catTouched || $('exDelete').hidden === false) return; const d = $('exDesc').value; const hit = GUESS.find(([, r]) => r.test(d)); $('exCat').value = hit ? hit[0] : 'altro'; };
+$('exParts').onchange = e => { const c = e.target.closest('[data-eq]'); if (c) { xDraft._eq[c.dataset.eq] = c.checked ? 1 : 0; drawParts(); } };
+$('exParts').oninput = e => { const i = e.target.closest('[data-in]'); if (i) { xDraft._in[xDraft.split.mode][i.dataset.in] = i.value; updateHint(); } };
+$('exAmt').oninput = () => { xDraft.split.mode === 'equal' ? drawParts() : updateHint(); };
+$('fExp').onsubmit = async e => {
+  e.preventDefault();
+  const r = readParts(); if (!(r.ok && r.amount > 0)) return;
+  const g = clone(grp());
+  const x = {id:xDraft.id, kind:'expense', desc:$('exDesc').value.trim() || 'Spesa', amount:r.amount, payer:$('exPayer').value, date:$('exDate').value || todayISO(), cat:$('exCat').value, split:{mode:xDraft.split.mode, parts:r.parts}, created:xDraft.created};
+  const i = g.expenses.findIndex(z => z.id === x.id); i >= 0 ? g.expenses[i] = x : g.expenses.push(x);
+  $('dExp').close(); await saveGroup(g); toast(i >= 0 ? 'Spesa aggiornata.' : 'Spesa aggiunta.');
+};
+$('exDelete').onclick = async () => { if (!confirm('Eliminare questa spesa?')) return; const g = clone(grp()); g.expenses = g.expenses.filter(z => z.id !== xDraft.id); $('dExp').close(); await saveGroup(g); toast('Spesa eliminata.'); };
+
+// ---------- rimborso ----------
+let tDraft = null;
+function openTransfer(t) {
+  const g = grp();
+  const opts = g.members.map(m => `<option value="${m.id}">${esc(m.name)}</option>`).join('');
+  $('trFrom').innerHTML = opts; $('trTo').innerHTML = opts;
+  tDraft = t ? clone(t) : {id:uid(), kind:'transfer', payer:g.me || g.members[0].id, to:g.members.find(m => m.id !== (g.me || g.members[0].id))?.id, amount:0, date:todayISO(), created:Date.now()};
+  $('trFrom').value = tDraft.payer; $('trTo').value = tDraft.to;
+  $('trAmt').value = t ? fmtInput(t.amount, g.currency) : ''; $('trDate').value = tDraft.date;
+  $('dTrT').textContent = t ? 'Modifica rimborso' : 'Nuovo rimborso';
+  $('trDelete').hidden = !t; $('trErr').hidden = true;
+  $('dTr').showModal();
+}
+$('fTr').onsubmit = async e => {
+  e.preventDefault();
+  const g = clone(grp()), amt = parseAmount($('trAmt').value, g.currency);
+  const err = !amt || amt <= 0 ? 'Scrivi un importo valido.' : $('trFrom').value === $('trTo').value ? 'Scegli due persone diverse.' : '';
+  if (err) { $('trErr').textContent = err; $('trErr').hidden = false; return; }
+  const t = {...tDraft, payer:$('trFrom').value, to:$('trTo').value, amount:amt, date:$('trDate').value || todayISO()};
+  const i = g.expenses.findIndex(z => z.id === t.id); i >= 0 ? g.expenses[i] = t : g.expenses.push(t);
+  $('dTr').close(); await saveGroup(g); toast('Rimborso registrato.');
+};
+$('trDelete').onclick = async () => { if (!confirm('Eliminare questo rimborso?')) return; const g = clone(grp()); g.expenses = g.expenses.filter(z => z.id !== tDraft.id); $('dTr').close(); await saveGroup(g); toast('Rimborso eliminato.'); };
+
+// ---------- condividi ed esporta ----------
+$('shareBtn').onclick = async () => {
+  const g = grp(), cur = g.currency, {per, total} = summary(g), st = settle(per);
+  const lines = [`${g.emoji || ''} ${g.name}`.trim(), `Totale speso: ${money(total, cur)}`, ''];
+  g.members.forEach(m => { const p = per[m.id]; lines.push(`• ${m.name}: ha pagato ${money(p.paid, cur)}, sua parte ${money(p.share, cur)}`); });
+  lines.push('', st.length ? 'Per pareggiare:' : 'Tutti in pari ✅');
+  st.forEach(t => lines.push(`→ ${nameOf(g, t.from)} dà ${money(t.amount, cur)} a ${nameOf(g, t.to)}`));
+  const text = lines.join('\n');
+  try {
+    if (navigator.share) { await navigator.share({title:g.name, text}); return; }
+  } catch (e) { if (e?.name === 'AbortError') return; }
+  try { await navigator.clipboard.writeText(text); toast('Riepilogo copiato: incollalo su WhatsApp o dove vuoi.'); }
+  catch { prompt('Copia il riepilogo:', text); }
+};
+$('csvBtn').onclick = () => {
+  const g = grp(), cur = g.currency, d = DEC(cur);
+  const q = s => `"${String(s).replace(/"/g, '""')}"`;
+  const num = c => (c / 10 ** d).toFixed(d).replace('.', ',');
+  const head = ['Data', 'Tipo', 'Descrizione', 'Categoria', 'Pagato da', 'Importo', ...g.members.map(m => m.name)];
+  const rows = g.expenses.slice().sort((a, b) => a.date.localeCompare(b.date)).map(e => {
+    if (e.kind === 'transfer') return [e.date, 'Rimborso', `${nameOf(g, e.payer)} → ${nameOf(g, e.to)}`, '', nameOf(g, e.payer), num(e.amount), ...g.members.map(m => m.id === e.to ? num(e.amount) : '')];
+    const o = owed(e);
+    return [e.date, 'Spesa', e.desc, CAT[e.cat]?.n || '', nameOf(g, e.payer), num(e.amount), ...g.members.map(m => o[m.id] ? num(o[m.id]) : '')];
+  });
+  const csv = '﻿' + [head, ...rows].map(r => r.map(q).join(';')).join('\r\n');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([csv], {type:'text/csv;charset=utf-8'}));
+  a.download = `${g.name.replace(/[^\p{L}\p{N} _-]/gu, '').trim() || 'gruppo'}.csv`;
+  a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+};
+
+// ---------- avvio ----------
+route();
+startCloud();
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+</script>
+</body>
+</html>
