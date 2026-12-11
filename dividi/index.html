@@ -85,7 +85,7 @@ h3{font-size:14px;font-weight:600;margin:0}
 .seg button{all:unset;cursor:pointer;padding:6px 12px;border-radius:8px;font-size:13px;color:var(--muted);font-weight:500;white-space:nowrap}
 .seg button[aria-pressed="true"]{background:var(--glass-strong);color:var(--fg);box-shadow:inset 0 1px 0 var(--edge),0 2px 10px -4px rgba(0,0,0,.25)}
 .seg button:focus-visible{outline:2px solid var(--accent)}
-.view{display:grid;gap:16px}
+.view{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
 .stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
 .panel{padding:18px;min-width:0}
 .ph{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
@@ -160,6 +160,33 @@ input.big{font-family:var(--f-display);font-size:24px;font-weight:600;padding:8p
 .chip[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft)}
 .chip:focus-visible{outline:2px solid var(--accent)}
 .emopick .chip{font-size:20px;padding:4px 8px}
+.course{display:grid;gap:10px}
+.course+.course{margin-top:18px}
+.course h3{font-family:var(--f-display);font-size:15px;display:flex;align-items:center;gap:8px}
+.dish{display:grid;gap:8px;padding:12px 14px;border-radius:16px;border:1px solid var(--edge-dim);background:var(--glass)}
+.dish.top{border-color:color-mix(in srgb,var(--warn) 55%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--warn) 30%,transparent)}
+.dish .hd{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:start}
+.dish .nm{all:unset;cursor:pointer;font-weight:600;font-size:15px;overflow-wrap:anywhere}
+.dish .nm:hover{text-decoration:underline} .dish .nm:focus-visible{outline:2px solid var(--accent)}
+.dish .note{font-size:13px;color:var(--muted);margin:0}
+.dish .ft{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.score{text-align:right;font-size:12px;color:var(--faint);white-space:nowrap}
+.score b{display:block;font-family:var(--f-display);font-size:18px;color:var(--fg)}
+.stars{display:inline-flex;gap:2px}
+.stars button{all:unset;cursor:pointer;font-size:24px;line-height:1;color:var(--edge-dim);padding:2px;border-radius:6px;-webkit-text-stroke:1px var(--faint)}
+.stars button.on{color:#f5b301;-webkit-text-stroke:0}
+.stars button:focus-visible{outline:2px solid var(--accent)}
+.stars button[disabled]{cursor:default;opacity:.5}
+.tags{display:flex;gap:5px;flex-wrap:wrap}
+.tag{font-size:11.5px;padding:2px 8px;border-radius:99px;background:var(--glass-strong);border:1px solid var(--edge-dim);white-space:nowrap}
+.warn{font-size:12.5px;color:var(--bad);background:var(--bad-soft);padding:5px 10px;border-radius:10px}
+.okdiet{font-size:12.5px;color:var(--good)}
+.anon{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border-radius:14px;background:var(--accent-soft);color:var(--fg);font-size:13px}
+.person{display:grid;gap:10px;padding:14px;border-radius:16px;border:1px solid var(--edge-dim);background:var(--glass)}
+.person .hd{display:flex;justify-content:space-between;gap:8px;align-items:center}
+.chips.sm .chip{font-size:12px;padding:4px 9px}
+.avoid{display:grid;gap:8px}
+.avoid div{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;align-items:baseline}
 .mrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center}
 dialog{border:0;padding:0;background:transparent;color:var(--fg);max-width:min(560px,calc(100vw - 24px));width:100%;max-height:calc(100dvh - 24px)}
 dialog::backdrop{background:var(--scrim);backdrop-filter:blur(4px)}
@@ -231,7 +258,7 @@ dialog::backdrop{background:var(--scrim);backdrop-filter:blur(4px)}
       <div class="stat glass" style="--g:var(--blob2)"><div class="t">Il tuo saldo</div><div class="v" id="sBal"></div><div class="s" id="sBalS"></div></div>
     </div>
     <div><div class="seg" role="group" aria-label="Sezione" id="gTabs">
-      <button data-t="spese" aria-pressed="true">Spese</button><button data-t="saldi" aria-pressed="false">Saldi</button><button data-t="analisi" aria-pressed="false">Analisi</button>
+      <button data-t="spese" aria-pressed="true">Spese</button><button data-t="saldi" aria-pressed="false">Saldi</button><button data-t="analisi" aria-pressed="false">Analisi</button><button data-t="menu" aria-pressed="false">Menù e voti</button><button data-t="diet" aria-pressed="false">Intolleranze</button>
     </div></div>
 
     <div id="tSpese" class="panel glass">
@@ -254,10 +281,21 @@ dialog::backdrop{background:var(--scrim);backdrop-filter:blur(4px)}
         <div class="tbl"><table><thead><tr><th>Persona</th><th class="r">Ha pagato</th><th class="r">Sua parte</th><th class="r hide-sm">Rimborsi dati</th><th class="r hide-sm">Rimborsi ricevuti</th><th class="r">Saldo</th></tr></thead><tbody id="perTbl"></tbody></table></div>
       </div>
     </div>
+
+    <div id="tMenu" hidden class="view">
+      <div class="anon" id="anonNote"><span aria-hidden="true">🔒</span><span>I voti sono <b>anonimi</b>: nessuno, nemmeno chi ha creato il gruppo, può vedere cosa hai votato. La media di un piatto compare quando l'hanno votato almeno <b id="minVotes">3</b> persone.</span></div>
+      <div class="panel glass" id="menuPanel"></div>
+    </div>
+
+    <div id="tDiet" hidden class="view">
+      <div class="panel glass"><div class="ph"><h2>Da evitare in cucina</h2><span class="faint" style="font-size:12px">riassunto di tutto il gruppo</span></div><div class="avoid" id="avoidList"></div></div>
+      <div class="panel glass"><div class="ph"><h2>Intolleranze, allergie e diete</h2><span class="faint" style="font-size:12px">tocca per segnare · si salva da solo</span></div><div class="list" id="dietList"></div></div>
+    </div>
   </section>
 </div>
 
 <div class="fab" id="fab" hidden>
+  <button class="btn" id="addDish" hidden>+ Piatto</button>
   <button class="btn ghost" id="addTransfer" title="Registra un rimborso tra due persone">⇄ Rimborso</button>
   <button class="btn" id="addExp">+ Spesa</button>
 </div>
@@ -320,6 +358,20 @@ dialog::backdrop{background:var(--scrim);backdrop-filter:blur(4px)}
   <p class="hint bad" id="trErr" hidden></p>
   <div class="actions">
     <button type="button" class="btn danger small left" id="trDelete" hidden>Elimina</button>
+    <button type="button" class="btn ghost" data-close>Annulla</button>
+    <button type="submit" class="btn">Salva</button>
+  </div>
+</form></dialog>
+
+<!-- piatto -->
+<dialog id="dDish"><form class="modal glass" id="fDish">
+  <h2 id="dDishT">Nuovo piatto</h2>
+  <div class="field"><span class="lbl">Portata</span><div class="seg" role="group" aria-label="Portata" id="diCourse"></div></div>
+  <div class="field"><label for="diName">Nome del piatto</label><input type="text" id="diName" required maxlength="80" placeholder="Es. Lasagne della nonna"></div>
+  <div class="field"><label for="diNote">Nota (facoltativa)</label><input type="text" id="diNote" maxlength="140" placeholder="Chi lo prepara, ricetta, ristorante…"></div>
+  <div class="field"><span class="lbl">Contiene</span><div class="chips sm" id="diTags"></div><p class="hint" id="diWarn" style="margin:0"></p></div>
+  <div class="actions">
+    <button type="button" class="btn danger small left" id="diDelete" hidden>Elimina</button>
     <button type="button" class="btn ghost" data-close>Annulla</button>
     <button type="submit" class="btn">Salva</button>
   </div>
@@ -510,7 +562,11 @@ async function createGroup(g) {
 async function removeGroup(id) {
   const g = S.groups[id];
   delete S.groups[id]; persistLocal(); render();
-  if (isCloud(g) && cloudOn()) { try { await S.cloud.del(id); } catch { toast('Eliminazione non riuscita.'); } }
+  if (isCloud(g) && cloudOn()) {
+    // prima i voti e i dati privati di ognuno, poi il gruppo
+    try { await S.cloud.dropVotes(id); await Promise.all((g.uids || []).map(u => S.cloud.dropPrivate(id, u).catch(() => {}))); } catch {}
+    try { await S.cloud.del(id); } catch { toast('Eliminazione non riuscita.'); }
+  }
 }
 async function leaveGroup(id) {
   const me = S.user.uid;
@@ -555,6 +611,28 @@ async function startCloud() {
         const g = s.data(); fn(g); t.set(ref(id), g);
       }),
       join: id => fsm.updateDoc(ref(id), {uids: fsm.arrayUnion(S.user.uid)}),
+      votes: (gid, onList, onPriv) => {
+        const a = fsm.onSnapshot(fsm.collection(db, 'dividi', gid, 'voti'), q => onList(q.docs.map(d => d.data())), () => onList(null));
+        const b = fsm.onSnapshot(fsm.doc(db, 'dividi', gid, 'privati', S.user.uid), d => onPriv(d.exists() ? d.data() : {}), () => onPriv({}));
+        return () => { a(); b(); };
+      },
+      async vote(gid, dish, stars, priv) {
+        const salt = priv.salt || [...crypto.getRandomValues(new Uint8Array(16))].map(b => b.toString(16).padStart(2, '0')).join('');
+        const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(gid + ':' + salt + ':' + dish));
+        const id = [...new Uint8Array(h)].map(b => b.toString(16).padStart(2, '0')).join('');
+        const b = fsm.writeBatch(db);
+        const vr = fsm.doc(db, 'dividi', gid, 'voti', id);
+        stars ? b.set(vr, {dish, stars}) : b.delete(vr);
+        b.set(fsm.doc(db, 'dividi', gid, 'privati', S.user.uid), {salt, mine:{[dish]: stars || fsm.deleteField()}}, {merge:true});
+        priv.salt = salt;
+        await b.commit();
+      },
+      async dropVotes(gid, dish) {
+        const c = fsm.collection(db, 'dividi', gid, 'voti');
+        const q = await fsm.getDocs(dish ? fsm.query(c, fsm.where('dish', '==', dish)) : c);
+        await Promise.all(q.docs.map(d => fsm.deleteDoc(d.ref)));
+      },
+      dropPrivate: (gid, uid) => fsm.deleteDoc(fsm.doc(db, 'dividi', gid, 'privati', uid)),
       google: () => au.signInWithPopup(auth, new au.GoogleAuthProvider()),
       signIn: (e, p) => au.signInWithEmailAndPassword(auth, e, p),
       signUp: async (e, p, name) => { const c = await au.createUserWithEmailAndPassword(auth, e, p); await au.updateProfile(c.user, {displayName:name}); S.user = auth.currentUser; renderAccount(); return c; },
@@ -704,6 +782,7 @@ function render() {
   // appena entrato in un gruppo condiviso: chiedi chi sei (una volta per sessione)
   if (g && isCloud(g) && S.user && !meOf(g) && !whoAsked.has(g.id) && !document.querySelector('dialog[open]')) { whoAsked.add(g.id); setTimeout(() => openWho(g), 0); }
   $('vHome').hidden = !!g; $('vGroup').hidden = !g; $('fab').hidden = !g;
+  watchVotes(g && isCloud(g) && cloudOn() ? g.id : null);
   g ? renderGroup(g) : renderHome();
 }
 
@@ -751,6 +830,12 @@ function renderGroup(g) {
 
   document.querySelectorAll('#gTabs button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.t === S.tab)));
   $('tSpese').hidden = S.tab !== 'spese'; $('tSaldi').hidden = S.tab !== 'saldi'; $('tAnalisi').hidden = S.tab !== 'analisi';
+  $('tMenu').hidden = S.tab !== 'menu'; $('tDiet').hidden = S.tab !== 'diet';
+  const food = S.tab === 'menu' || S.tab === 'diet';
+  $('addExp').hidden = $('addTransfer').hidden = food; $('addDish').hidden = S.tab !== 'menu';
+  $('fab').hidden = S.tab === 'diet';
+  if (S.tab === 'menu') renderMenu(g);
+  if (S.tab === 'diet') renderDiet(g);
 
   // --- spese
   const q = $('q').value.trim().toLowerCase();
@@ -1057,6 +1142,179 @@ $('invShare').onclick = async () => {
   const g = grp(), url = inviteLink(g), text = `Entra nel gruppo "${g.name}" su Dividi per segnare e dividere le spese:`;
   try { if (navigator.share) { await navigator.share({title:g.name, text, url}); return; } } catch (e) { if (e?.name === 'AbortError') return; }
   try { await navigator.clipboard.writeText(text + ' ' + url); toast('Link copiato: incollalo su WhatsApp o dove vuoi.'); } catch { $('invLink').select(); toast('Copia il link selezionato.'); }
+};
+
+// ================= menù con voti anonimi e intolleranze =================
+// I piatti e le intolleranze stanno nel documento del gruppo. I voti no: ognuno è un documento a parte
+// in dividi/{id}/voti con dentro solo {piatto, stelle}. L'id del voto è l'impronta SHA-256 di un segreto
+// che conosce solo chi vota (dividi/{id}/privati/{uid}, leggibile solo da lui) + il piatto: così ognuno
+// ha un solo voto per piatto e lo può cambiare, ma nessun altro può risalire a chi l'ha dato.
+const COURSES = [['antipasti','🥗','Antipasti'], ['primi','🍝','Primi'], ['secondi','🍖','Secondi'], ['dolci','🍰','Dolci']];
+const ALLERG = [
+  ['glutine','🌾','Glutine'], ['latte','🥛','Latte e lattosio'], ['uova','🥚','Uova'], ['pesce','🐟','Pesce'],
+  ['crostacei','🦐','Crostacei'], ['molluschi','🦑','Molluschi'], ['fruttaguscio','🌰','Frutta a guscio'], ['arachidi','🥜','Arachidi'],
+  ['soia','🫘','Soia'], ['sedano','🥬','Sedano'], ['senape','🟡','Senape'], ['sesamo','⚪','Sesamo'], ['solfiti','🍷','Solfiti'], ['lupini','🫛','Lupini'],
+];
+const MEAT = [['carne','🥩','Carne'], ['maiale','🐖','Maiale']];
+const DIETS = [
+  ['vegetariano','🥕','Vegetariano', ['carne','maiale','pesce','crostacei','molluschi']],
+  ['vegano','🌱','Vegano', ['carne','maiale','pesce','crostacei','molluschi','uova','latte']],
+  ['nomaiale','🚫','Senza maiale', ['maiale']],
+];
+const DIET = Object.fromEntries(DIETS.map(([k, , , x]) => [k, x]));
+const TAG = Object.fromEntries([...ALLERG, ...MEAT, ...DIETS].map(([k, e, n]) => [k, {e, n}]));
+const DISH_TAGS = [...MEAT, ...ALLERG];
+
+// chi del gruppo non può mangiare il piatto, e perché
+function conflicts(g, dish) {
+  const out = [];
+  for (const m of g.members) {
+    const tags = g.diet?.[m.id]?.tags || [];
+    const why = tags.filter(t => DIET[t] ? DIET[t].some(x => (dish.tags || []).includes(x)) : (dish.tags || []).includes(t));
+    if (why.length) out.push({name:m.name, why:why.map(t => TAG[t]?.n.toLowerCase() || t)});
+  }
+  return out;
+}
+const anyDiet = g => Object.values(g.diet || {}).some(d => d.tags?.length);
+const minVotesOf = g => Math.max(2, Math.min(3, g.uids?.length || 0));
+window.__dividi.conflicts = conflicts;
+
+// ---------- ascolto dei voti del gruppo aperto ----------
+const V = {gid:null, list:null, err:false, priv:{}, unsub:null};
+function watchVotes(gid) {
+  if (V.gid === gid) return;
+  V.unsub && V.unsub(); Object.assign(V, {gid, list:null, err:false, priv:{}, unsub:null});
+  if (!gid) return;
+  V.unsub = S.cloud.votes(gid,
+    list => {
+      V.list = list; V.err = !list;
+      // es. gruppo appena creato e non ancora sul server: riprovo tra poco invece di restare fermo
+      if (!list) setTimeout(() => { if (V.gid === gid) { V.gid = null; watchVotes(gid); } }, 3000);
+      if (S.tab === 'menu' && S.cur === gid) render();
+    },
+    priv => { V.priv = priv || {}; if (S.tab === 'menu' && S.cur === gid) render(); });
+}
+function tally(list) {
+  const t = {};
+  for (const v of list || []) { const x = t[v.dish] ||= {sum:0, n:0}; x.sum += v.stars; x.n++; }
+  return t;
+}
+
+function renderMenu(g) {
+  const cloud = isCloud(g) && cloudOn(), minV = minVotesOf(g), t = tally(V.list), mine = V.priv.mine || {};
+  $('anonNote').hidden = !cloud; $('minVotes').textContent = minV;
+  const menu = g.menu || [];
+  let html = '';
+  if (!cloud) html += `<div class="banner" style="padding:0 0 14px"><span class="txt">${isCloud(g) ? 'Accedi per votare i piatti.' : 'Puoi già segnare i piatti. Per votarli in modo anonimo il gruppo deve essere condiviso: accedi o crea un account.'}</span><button class="btn small" data-login>Accedi</button></div>`;
+  else if (V.err) html += `<p class="hint bad" style="margin:0 0 12px">Non riesco a leggere i voti: controlla che le regole di Firestore per Dividi siano pubblicate.</p>`;
+  for (const [k, e, n] of COURSES) {
+    const ds = menu.filter(d => d.course === k).map(d => { const x = t[d.id] || {sum:0, n:0}; return {...d, n:x.n, avg:x.n ? x.sum / x.n : 0, shown:x.n >= minV}; })
+      .sort((a, b) => (b.shown - a.shown) || (b.shown ? b.avg - a.avg : 0) || (a.created || 0) - (b.created || 0));
+    const best = ds.filter(d => d.shown).length >= 2 ? ds[0].id : null;
+    html += `<div class="course"><div class="ph" style="margin:0"><h3><span aria-hidden="true">${e}</span>${n}</h3><button class="btn ghost small" data-add="${k}">+ Aggiungi</button></div>`;
+    html += ds.length ? ds.map(d => {
+      const c = conflicts(g, d), my = mine[d.id] || 0;
+      const score = d.shown ? `<b>★ ${d.avg.toFixed(1).replace('.', ',')}</b>${d.n} voti` : d.n ? `${d.n} ${d.n === 1 ? 'voto' : 'voti'}<br>media da ${minV}` : (cloud ? 'nessun voto' : '');
+      return `<div class="dish ${d.id === best ? 'top' : ''}">
+        <div class="hd"><div style="min-width:0;display:grid;gap:2px"><button class="nm" data-dish="${d.id}" title="Modifica">${d.id === best ? '🏆 ' : ''}${esc(d.name)}</button>${d.note ? `<p class="note">${esc(d.note)}</p>` : ''}</div><div class="score">${score}</div></div>
+        ${d.tags?.length ? `<div class="tags">${d.tags.map(x => `<span class="tag">${TAG[x]?.e || ''} ${esc(TAG[x]?.n || x)}</span>`).join('')}</div>` : ''}
+        ${c.length ? `<div class="warn">⚠ Non va bene per ${c.map(x => `<b>${esc(x.name)}</b> (${esc(x.why.join(', '))})`).join(', ')}</div>` : anyDiet(g) ? '<div class="okdiet">✓ Va bene per tutti</div>' : ''}
+        ${cloud ? `<div class="ft"><span class="faint" style="font-size:12px">${my ? 'Il tuo voto (lo vedi solo tu)' : 'Vota'}</span><span style="display:inline-flex;align-items:center;gap:6px"><span class="stars" role="group" aria-label="Il tuo voto per ${esc(d.name)}">${[1, 2, 3, 4, 5].map(i => `<button type="button" class="${i <= my ? 'on' : ''}" data-vote="${d.id}" data-s="${i}" aria-label="${i} ${i === 1 ? 'stella' : 'stelle'}" aria-pressed="${i === my}">★</button>`).join('')}</span>${my ? `<button class="btn ghost small" data-unvote="${d.id}">Togli</button>` : ''}</span></div>` : ''}
+      </div>`;
+    }).join('') : `<p class="faint" style="margin:0;font-size:13px">Nessun piatto.</p>`;
+    html += '</div>';
+  }
+  $('menuPanel').innerHTML = html;
+}
+$('menuPanel').onclick = async e => {
+  const g = grp(); if (!g) return;
+  if (e.target.closest('[data-login]')) { openAuth(isCloud(g) ? '' : 'Accedi o crea un account: il gruppo diventa condiviso e potete votare i piatti in modo anonimo.'); return; }
+  const a = e.target.closest('[data-add]'); if (a) { openDish(null, a.dataset.add); return; }
+  const d = e.target.closest('[data-dish]'); if (d) { openDish((g.menu || []).find(x => x.id === d.dataset.dish)); return; }
+  const v = e.target.closest('[data-vote]'), u = e.target.closest('[data-unvote]');
+  if (!v && !u) return;
+  const dish = (v || u).dataset[v ? 'vote' : 'unvote'], stars = v ? +v.dataset.s : 0;
+  const prev = V.priv.mine?.[dish] || 0;
+  if (stars === prev) return;
+  // subito sullo schermo, poi nel cloud
+  V.priv = {...V.priv, mine:{...(V.priv.mine || {}), [dish]:stars || undefined}};
+  render();
+  try { await S.cloud.vote(g.id, dish, stars, V.priv); toast(stars ? 'Voto salvato, in forma anonima.' : 'Voto tolto.'); }
+  catch { toast('Voto non salvato: riprova.'); }
+};
+$('addDish').onclick = () => openDish(null, 'primi');
+
+// ---------- piatto ----------
+let dDraft = null;
+function openDish(d, course) {
+  dDraft = d ? clone(d) : {id:uid(), course:course || 'primi', name:'', note:'', tags:[], created:Date.now()};
+  $('dDishT').textContent = d ? 'Modifica piatto' : 'Nuovo piatto';
+  $('diName').value = dDraft.name; $('diNote').value = dDraft.note || '';
+  $('diDelete').hidden = !d;
+  drawDish(); $('dDish').showModal(); if (!d) $('diName').focus();
+}
+function drawDish() {
+  $('diCourse').innerHTML = COURSES.map(([k, e, n]) => `<button type="button" data-c="${k}" aria-pressed="${k === dDraft.course}">${e} ${n}</button>`).join('');
+  $('diTags').innerHTML = DISH_TAGS.map(([k, e, n]) => `<button type="button" class="chip" data-t="${k}" aria-pressed="${dDraft.tags.includes(k)}">${e} ${n}</button>`).join('');
+  const c = conflicts(grp(), dDraft);
+  $('diWarn').innerHTML = c.length ? `⚠ Non va bene per ${c.map(x => `${esc(x.name)} (${esc(x.why.join(', '))})`).join(', ')}` : '';
+  $('diWarn').classList.toggle('bad', !!c.length);
+}
+$('diCourse').onclick = e => { const b = e.target.closest('[data-c]'); if (b) { dDraft.course = b.dataset.c; drawDish(); } };
+$('diTags').onclick = e => { const b = e.target.closest('[data-t]'); if (!b) return; const t = b.dataset.t; dDraft.tags = dDraft.tags.includes(t) ? dDraft.tags.filter(x => x !== t) : [...dDraft.tags, t]; drawDish(); };
+$('fDish').onsubmit = async e => {
+  e.preventDefault();
+  const name = $('diName').value.trim(); if (!name) return;
+  const g = grp(), d = {id:dDraft.id, course:dDraft.course, name, note:$('diNote').value.trim(), tags:dDraft.tags, created:dDraft.created};
+  if (!d.note) delete d.note;
+  const isNew = !(g.menu || []).some(x => x.id === d.id);
+  $('dDish').close(); await mutate(g.id, z => upsert(z.menu ||= [], d)); toast(isNew ? 'Piatto aggiunto.' : 'Piatto aggiornato.');
+};
+$('diDelete').onclick = async () => {
+  if (!confirm(`Eliminare "${dDraft.name}" e i suoi voti?`)) return;
+  const g = grp(), id = dDraft.id; $('dDish').close();
+  await mutate(g.id, z => z.menu = (z.menu || []).filter(x => x.id !== id));
+  if (isCloud(g) && cloudOn()) S.cloud.dropVotes(g.id, id).catch(() => {});
+  toast('Piatto eliminato.');
+};
+
+// ---------- intolleranze ----------
+function renderDiet(g) {
+  const diet = g.diet || {}, me = meOf(g);
+  const by = {}, notes = [];
+  for (const m of g.members) {
+    const d = diet[m.id]; if (!d) continue;
+    (d.tags || []).forEach(t => (by[t] ||= []).push(m.name));
+    if (d.note) notes.push([m.name, d.note]);
+  }
+  const order = [...DIETS, ...ALLERG].map(x => x[0]).filter(t => by[t]);
+  $('avoidList').innerHTML = order.length || notes.length
+    ? order.map(t => `<div><span>${TAG[t].e} <b>${esc(TAG[t].n)}</b></span><span class="muted">${by[t].map(esc).join(', ')}</span></div>`).join('') +
+      notes.map(([n, x]) => `<div><span>📝 <b>${esc(n)}</b></span><span class="muted">${esc(x)}</span></div>`).join('')
+    : '<p class="muted" style="margin:0">Nessuna intolleranza segnata: per ora tutti mangiano di tutto. 🎉</p>';
+  // non perdere quello che stai scrivendo se nel frattempo arriva una modifica da un altro
+  const act = document.activeElement, keep = act?.dataset?.dn ? {id:act.dataset.dn, v:act.value, s:act.selectionStart} : null;
+  const ordered = g.members.slice().sort((a, b) => (b.id === me) - (a.id === me));
+  $('dietList').innerHTML = ordered.map(m => {
+    const d = diet[m.id] || {}, tags = d.tags || [];
+    const chip = ([k, e, n]) => `<button type="button" class="chip" data-dt="${m.id}" data-tag="${k}" aria-pressed="${tags.includes(k)}">${e} ${n}</button>`;
+    return `<div class="person"><div class="hd"><b>${esc(m.name)}${m.id === me ? ' <span class="faint" style="font-weight:400">(tu)</span>' : ''}</b>${tags.length ? `<span class="pill wait">${tags.length} da evitare</span>` : '<span class="pill ok">Mangia di tutto</span>'}</div>
+      <div class="eyebrow">Dieta</div><div class="chips sm">${DIETS.map(chip).join('')}</div>
+      <div class="eyebrow">Allergie e intolleranze</div><div class="chips sm">${ALLERG.map(chip).join('')}</div>
+      <input type="text" data-dn="${m.id}" value="${esc(d.note || '')}" maxlength="140" placeholder="Altro: es. niente funghi, poco piccante" aria-label="Altre note per ${esc(m.name)}"></div>`;
+  }).join('');
+  if (keep) { const i = $('dietList').querySelector(`[data-dn="${keep.id}"]`); if (i) { i.value = keep.v; i.focus(); try { i.setSelectionRange(keep.s, keep.s); } catch {} } }
+}
+$('dietList').onclick = e => {
+  const b = e.target.closest('[data-dt]'); if (!b) return;
+  const mid = b.dataset.dt, t = b.dataset.tag;
+  mutate(grp().id, z => { const d = (z.diet ||= {})[mid] ||= {tags:[]}; d.tags = (d.tags || []).includes(t) ? d.tags.filter(x => x !== t) : [...(d.tags || []), t]; });
+};
+$('dietList').onchange = e => {
+  const i = e.target.closest('[data-dn]'); if (!i) return;
+  const mid = i.dataset.dn, v = i.value.trim();
+  i.blur();
+  mutate(grp().id, z => { const d = (z.diet ||= {})[mid] ||= {tags:[]}; if (v) d.note = v; else delete d.note; });
 };
 
 // ---------- condividi ed esporta ----------
