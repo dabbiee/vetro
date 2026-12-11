@@ -141,7 +141,7 @@ td.r,th.r{text-align:right}
 tr:last-child td{border-bottom:0}
 .field{display:grid;gap:5px;min-width:0}
 .field>label,.lbl{font-size:12px;color:var(--muted);font-weight:500}
-input[type=text],input[type=date],input[type=search],select{
+input[type=text],input[type=email],input[type=password],input[type=date],input[type=search],select{
   font:inherit;font-size:16px;color:var(--fg);background:var(--glass-strong);border:1px solid var(--edge-dim);border-radius:11px;padding:8px 11px;width:100%;min-width:0}
 input.big{font-family:var(--f-display);font-size:24px;font-weight:600;padding:8px 12px}
 .fgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
@@ -189,12 +189,13 @@ dialog::backdrop{background:var(--scrim);backdrop-filter:blur(4px)}
     <a class="brand" href="#"><b>÷</b>Dividi</a>
     <span class="spacer"></span>
     <button class="sync" id="sync" data-s="off" title="Stato del salvataggio"><i></i><span>Solo su questo dispositivo</span></button>
+    <button class="icon-btn" id="acctBtn" hidden style="font-weight:700;color:var(--fg)" aria-label="Il tuo account"></button>
     <a class="icon-btn" href="../" title="Torna a Vetro" aria-label="Torna a Vetro"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></a>
   </header>
 
   <div class="banner glass" id="loginBanner" hidden>
-    <span class="txt">Accedi con Google per salvare i gruppi nel tuo cloud di Vetro e ritrovarli uguali su telefono e PC.</span>
-    <button class="btn small" id="loginBtn">Accedi con Google</button>
+    <span class="txt">Accedi o crea un account per condividere i gruppi: ognuno entra con le sue credenziali e vede le stesse spese, su telefono e PC.</span>
+    <button class="btn small" id="loginBtn">Accedi o crea account</button>
   </div>
 
   <!-- elenco gruppi -->
@@ -219,6 +220,7 @@ dialog::backdrop{background:var(--scrim);backdrop-filter:blur(4px)}
         <div style="min-width:0"><h1 id="gName"></h1><p class="sub" id="gSub"></p></div>
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn small" id="inviteBtn">Invita</button>
         <button class="btn ghost small" id="shareBtn">Condividi riepilogo</button>
         <button class="btn ghost small" id="editGroup">Gruppo e persone</button>
       </div>
@@ -274,7 +276,8 @@ dialog::backdrop{background:var(--scrim);backdrop-filter:blur(4px)}
   </div>
   <p class="hint bad" id="grErr" hidden></p>
   <div class="actions">
-    <button type="button" class="btn ghost small left" id="grArchive" hidden>Archivia</button>
+    <button type="button" class="btn ghost small left" id="grInvite" hidden>Invita</button>
+    <button type="button" class="btn ghost small" id="grArchive" hidden>Archivia</button>
     <button type="button" class="btn danger small" id="grDelete" hidden>Elimina</button>
     <button type="button" class="btn ghost" data-close>Annulla</button>
     <button type="submit" class="btn" id="grSave">Salva</button>
@@ -321,6 +324,56 @@ dialog::backdrop{background:var(--scrim);backdrop-filter:blur(4px)}
     <button type="submit" class="btn">Salva</button>
   </div>
 </form></dialog>
+
+<!-- accesso -->
+<dialog id="dAuth"><form class="modal glass" id="fAuth">
+  <div class="ph" style="margin:0"><h2>Il tuo account Dividi</h2><button type="button" class="icon-btn" data-close aria-label="Chiudi">✕</button></div>
+  <p class="muted" style="margin:0" id="auNote"></p>
+  <button type="button" class="btn ghost" id="auGoogle" style="padding:11px 15px"><svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3 0 5.8 1.1 7.9 3l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3 0 5.8 1.1 7.9 3l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>Continua con Google</button>
+  <div class="faint" style="text-align:center;font-size:12px">oppure con email e password</div>
+  <div class="seg" role="group" aria-label="Accedi o crea account" id="auMode" style="justify-self:start">
+    <button type="button" data-m="in" aria-pressed="true">Accedi</button><button type="button" data-m="up" aria-pressed="false">Crea account</button>
+  </div>
+  <div class="fgrid">
+    <div class="field full" id="auNameF" hidden><label for="auName">Il tuo nome</label><input type="text" id="auName" maxlength="40" autocomplete="name" placeholder="Come ti vedono gli altri"></div>
+    <div class="field full"><label for="auEmail">Email</label><input type="email" id="auEmail" required autocomplete="email" inputmode="email"></div>
+    <div class="field full"><label for="auPass">Password</label><input type="password" id="auPass" required minlength="6" autocomplete="current-password" placeholder="Almeno 6 caratteri"></div>
+  </div>
+  <p class="hint bad" id="auErr" hidden style="margin:0"></p>
+  <div class="actions">
+    <button type="button" class="btn ghost small left" id="auReset">Password dimenticata?</button>
+    <button type="submit" class="btn" id="auGo">Accedi</button>
+  </div>
+</form></dialog>
+
+<!-- account -->
+<dialog id="dAcct"><div class="modal glass">
+  <div><div class="eyebrow">Hai accesso come</div><h2 id="acName" style="margin-top:4px"></h2><p class="muted" id="acMail" style="margin:0"></p></div>
+  <p class="muted" style="margin:0;font-size:13px">Vedi i gruppi di cui fai parte. Per far entrare qualcuno, apri il gruppo e tocca <b>Invita</b>: ognuno accede con il proprio account.</p>
+  <div class="actions"><button type="button" class="btn ghost" data-close>Chiudi</button><button type="button" class="btn danger" id="acOut">Esci</button></div>
+</div></dialog>
+
+<!-- invito -->
+<dialog id="dInv"><div class="modal glass">
+  <h2>Invita nel gruppo</h2>
+  <p class="muted" style="margin:0" id="invTxt"></p>
+  <ol class="muted" style="margin:0;padding-left:18px;font-size:13px;display:grid;gap:4px">
+    <li>Manda il link alle persone del gruppo (WhatsApp, email…).</li>
+    <li>Aprendolo, accedono con Google o si creano un account con email e password.</li>
+    <li>Scelgono chi sono nella lista: da quel momento vedono e aggiungono le spese.</li>
+  </ol>
+  <input type="text" id="invLink" readonly aria-label="Link d'invito" style="font-family:var(--f-mono);font-size:13px">
+  <p class="faint" style="margin:0;font-size:12px">Chi ha il link può entrare nel gruppo: mandalo solo a chi ne fa parte.</p>
+  <div class="actions"><button type="button" class="btn ghost" data-close>Chiudi</button><button type="button" class="btn" id="invShare">Condividi link</button></div>
+</div></dialog>
+
+<!-- chi sei -->
+<dialog id="dWho"><div class="modal glass">
+  <h2>Chi sei in questo gruppo?</h2>
+  <p class="muted" style="margin:0">Collega il tuo account a una persona della lista: così vedi la tua parte e il tuo saldo.</p>
+  <div class="list" id="whoList"></div>
+  <div class="actions"><button type="button" class="btn ghost" data-close>Più tardi</button><button type="button" class="btn ghost" id="whoNew">Non ci sono: aggiungimi</button></div>
+</div></dialog>
 
 <div class="toast glass" id="toast" role="status" hidden></div>
 
@@ -406,26 +459,74 @@ function settle(per) {
 }
 window.__dividi = {allocate, owed, summary, settle, parseAmount}; // per i test
 
-// ================= archivio: subito in locale, poi nel cloud di Vetro (vetro/antonio/docs/sp-*) =================
-const LS = 'dividi-v1';
+// ================= archivio =================
+// Ogni gruppo è un documento dividi/{id} condiviso tra i suoi partecipanti: ognuno entra con il proprio
+// account (Google oppure email e password) e le regole di Firestore fanno leggere e scrivere il gruppo solo
+// a chi è nella lista "uids". L'id del gruppo è lungo e casuale: il link d'invito è l'id stesso.
+// Senza accesso i gruppi restano solo su questo dispositivo (_local) e salgono nel cloud al primo accesso.
+const LS = 'dividi-v2';
 const S = {groups:{}, cloud:null, user:null, cur:null, tab:'spese'};
-try { S.groups = JSON.parse(localStorage.getItem(LS) || '{}').groups || {}; } catch { S.groups = {}; }
+try { S.groups = JSON.parse(localStorage.getItem(LS) || localStorage.getItem('dividi-v1') || '{}').groups || {}; } catch { S.groups = {}; }
+// al primo avvio di questa versione i gruppi salvati prima restano locali finché non accedi
+for (const g of Object.values(S.groups)) if (!g.ownerUid) g._local = true;
 const persistLocal = () => { try { localStorage.setItem(LS, JSON.stringify({groups:S.groups})); } catch {} };
+const secureId = () => { const a = new Uint8Array(16); crypto.getRandomValues(a); return [...a].map(b => 'abcdefghijklmnopqrstuvwxyz0123456789'[b % 36]).join('') + Date.now().toString(36).slice(-4); };
+const cloudOn = () => !!(S.cloud && S.user);
+const isCloud = g => !!(g && g.ownerUid && !g._local);
+// la persona del gruppo che corrisponde a chi usa l'app
+const meOf = g => !g ? null : (isCloud(g) && S.user) ? (g.members.find(m => m.uid === S.user.uid)?.id || null) : (g.me || null);
 
 function setSync(s, txt) { const el = $('sync'); el.dataset.s = s; el.querySelector('span').textContent = txt; }
 
-async function saveGroup(g) {
-  g.updated = Date.now();
-  S.groups[g.id] = g; persistLocal(); render();
-  if (S.cloud && S.user) {
-    setSync('wait', 'Salvataggio…');
-    try { await S.cloud.put(g); delete g._local; persistLocal(); }
-    catch { setSync('wait', 'In attesa di rete'); }
-  } else { g._local = true; persistLocal(); }
+// cambia un gruppo: subito sullo schermo, poi nel cloud dentro una transazione,
+// così le modifiche fatte nello stesso momento da due persone non si cancellano a vicenda
+async function mutate(id, fn) {
+  const cur = S.groups[id]; if (!cur) return;
+  const local = clone(cur); fn(local); local.updated = Date.now();
+  S.groups[id] = local; persistLocal(); render();
+  if (!isCloud(local)) return;
+  if (!cloudOn()) { toast('Accedi per salvare le modifiche nel gruppo condiviso.'); return; }
+  setSync('wait', 'Salvataggio…');
+  try { await S.cloud.tx(id, g => { fn(g); g.updated = Date.now(); }); }
+  catch (e) {
+    if (e?.code === 'permission-denied' || e?.code === 'not-found') { toast('Non fai più parte di questo gruppo, o è stato eliminato.'); return; }
+    // senza rete la transazione non parte: salvo la mia versione, si allinea al ritorno della rete
+    try { await S.cloud.set(local); } catch { setSync('wait', 'In attesa di rete'); }
+  }
+}
+async function createGroup(g) {
+  if (cloudOn()) {
+    g.id = secureId(); g.ownerUid = S.user.uid; g.uids = [S.user.uid];
+    g.updated = Date.now(); delete g._local; delete g.me;
+    S.groups[g.id] = g; persistLocal(); render();
+    // senza await: offline la scrittura resta in coda e parte da sola al ritorno della rete
+    S.cloud.set(g).catch(e => toast('Gruppo non salvato nel cloud: ' + (e?.code || 'errore')));
+  } else {
+    g._local = true; g.updated = Date.now();
+    S.groups[g.id] = g; persistLocal(); render();
+  }
+  return g.id;
 }
 async function removeGroup(id) {
+  const g = S.groups[id];
   delete S.groups[id]; persistLocal(); render();
-  if (S.cloud && S.user) { try { await S.cloud.del(id); } catch {} }
+  if (isCloud(g) && cloudOn()) { try { await S.cloud.del(id); } catch { toast('Eliminazione non riuscita.'); } }
+}
+async function leaveGroup(id) {
+  const me = S.user.uid;
+  delete S.groups[id]; persistLocal(); render();
+  try { await S.cloud.tx(id, g => { g.uids = g.uids.filter(u => u !== me); g.members.forEach(m => { if (m.uid === me) delete m.uid; }); g.updated = Date.now(); }); }
+  catch { toast('Uscita non riuscita, riprova.'); }
+}
+// un gruppo creato senza accesso diventa condiviso: nuovo id sicuro, tu come proprietario
+async function uploadLocal(g, myMemberId) {
+  const old = g.id, n = clone(g);
+  n.id = secureId(); n.ownerUid = S.user.uid; n.uids = [S.user.uid]; delete n._local;
+  const mine = myMemberId || n.me; if (mine) { const m = n.members.find(x => x.id === mine); if (m) m.uid = S.user.uid; }
+  delete n.me; n.updated = Date.now();
+  delete S.groups[old]; S.groups[n.id] = n; persistLocal();
+  S.cloud.set(n).catch(() => {});
+  if (S.cur === old) location.replace('#g=' + encodeURIComponent(n.id));
 }
 
 async function startCloud() {
@@ -438,43 +539,148 @@ async function startCloud() {
     ]);
     const app = initializeApp(firebaseConfig);
     const auth = au.getAuth(app);
+    au.useDeviceLanguage(auth);
     const db = fsm.initializeFirestore(app, {localCache: fsm.persistentLocalCache()});
-    const col = fsm.collection(db, 'vetro', 'antonio', 'docs');
+    // ?emu=1: usa gli emulatori locali di Firebase (solo per le prove)
+    if (new URLSearchParams(location.search).get('emu')) { au.connectAuthEmulator(auth, 'http://127.0.0.1:9099', {disableWarnings:true}); fsm.connectFirestoreEmulator(db, '127.0.0.1', 8080); }
+    const col = fsm.collection(db, 'dividi');
+    const ref = id => fsm.doc(col, id);
+    const strip = g => { const d = clone(g); delete d._local; delete d.me; return d; };
     S.cloud = {
-      put: g => { const d = clone(g); delete d._local; return fsm.setDoc(fsm.doc(col, 'sp-' + g.id), d); },
-      del: id => fsm.deleteDoc(fsm.doc(col, 'sp-' + id)),
-      login: () => au.signInWithPopup(auth, new au.GoogleAuthProvider()),
+      set: g => fsm.setDoc(ref(g.id), strip(g)),
+      del: id => fsm.deleteDoc(ref(id)),
+      tx: (id, fn) => fsm.runTransaction(db, async t => {
+        const s = await t.get(ref(id));
+        if (!s.exists()) throw {code:'not-found'};
+        const g = s.data(); fn(g); t.set(ref(id), g);
+      }),
+      join: id => fsm.updateDoc(ref(id), {uids: fsm.arrayUnion(S.user.uid)}),
+      google: () => au.signInWithPopup(auth, new au.GoogleAuthProvider()),
+      signIn: (e, p) => au.signInWithEmailAndPassword(auth, e, p),
+      signUp: async (e, p, name) => { const c = await au.createUserWithEmailAndPassword(auth, e, p); await au.updateProfile(c.user, {displayName:name}); S.user = auth.currentUser; renderAccount(); return c; },
+      reset: e => au.sendPasswordResetEmail(auth, e),
+      out: () => au.signOut(auth),
+      // i gruppi della prima versione stavano nel cloud personale di Vetro: li sposto (solo il proprietario può leggerli)
+      async migrateOld() {
+        try {
+          const old = fsm.collection(db, 'vetro', 'antonio', 'docs');
+          const q = fsm.query(old, fsm.where(fsm.documentId(), '>=', 'sp-'), fsm.where(fsm.documentId(), '<', 'sp.'));
+          const snap = await fsm.getDocs(q);
+          for (const d of snap.docs) {
+            const g = d.data(); if (!g?.members) continue;
+            await uploadLocal({...g, id:g.id || d.id.slice(3)}, g.me);
+            fsm.deleteDoc(d.ref).catch(() => {});
+          }
+        } catch { /* non è il tuo cloud di Vetro: niente da spostare */ }
+      },
     };
     let unsub = null;
-    au.onAuthStateChanged(auth, user => {
+    au.onAuthStateChanged(auth, async user => {
       S.user = user; unsub && unsub(); unsub = null;
       $('loginBanner').hidden = !!user;
-      if (!user) { setSync('off', 'Solo su questo dispositivo'); return; }
-      setSync('wait', 'Sincronizzo…');
-      const q = fsm.query(col, fsm.where(fsm.documentId(), '>=', 'sp-'), fsm.where(fsm.documentId(), '<', 'sp.'));
-      let first = true;
-      unsub = fsm.onSnapshot(q, {includeMetadataChanges:true}, snap => {
-        const remote = {};
-        snap.docs.forEach(d => { const g = d.data(); if (g && g.id) remote[g.id] = g; });
-        // i gruppi creati prima di accedere salgono nel cloud
-        const pending = Object.values(S.groups).filter(g => g._local && (!remote[g.id] || (remote[g.id].updated || 0) < g.updated));
-        pending.forEach(g => { remote[g.id] = g; S.cloud.put(g).then(() => { delete g._local; persistLocal(); }).catch(() => {}); });
-        if (first || !snap.metadata.fromCache || Object.keys(remote).length) S.groups = remote;
-        first = false;
+      renderAccount();
+      if (!user) {
+        // chi esce non lascia sul dispositivo i gruppi condivisi degli altri
+        for (const [k, g] of Object.entries(S.groups)) if (isCloud(g)) delete S.groups[k];
         persistLocal(); render();
-        setSync(snap.metadata.hasPendingWrites || snap.metadata.fromCache ? 'wait' : 'ok', snap.metadata.hasPendingWrites ? 'Salvataggio…' : snap.metadata.fromCache ? 'Offline' : 'Nel cloud');
+        setSync('off', 'Solo su questo dispositivo');
+        handleJoin();
+        return;
+      }
+      $('dAuth').open && $('dAuth').close();
+      setSync('wait', 'Sincronizzo…');
+      // gruppi creati prima di accedere
+      for (const g of Object.values(S.groups).filter(x => x._local)) { try { await uploadLocal(g); } catch {} }
+      await S.cloud.migrateOld();
+      unsub = fsm.onSnapshot(fsm.query(col, fsm.where('uids', 'array-contains', user.uid)), {includeMetadataChanges:true}, snap => {
+        const next = {};
+        for (const g of Object.values(S.groups)) if (g._local) next[g.id] = g;
+        snap.docs.forEach(d => { const g = d.data(); if (g?.id) next[g.id] = g; });
+        S.groups = next; persistLocal(); render();
+        setSync(snap.metadata.hasPendingWrites || snap.metadata.fromCache ? 'wait' : 'ok', snap.metadata.hasPendingWrites ? 'Salvataggio…' : snap.metadata.fromCache ? 'Offline' : 'Sincronizzato');
       }, () => setSync('wait', 'Cloud non raggiungibile'));
+      handleJoin();
     });
   } catch {
     setSync('off', 'Solo su questo dispositivo');
   }
 }
-async function doLogin() {
+
+// ---------- accesso: Google oppure email e password ----------
+const AUTH_ERR = {
+  'auth/invalid-email': 'Indirizzo email non valido.',
+  'auth/missing-password': 'Scrivi la password.',
+  'auth/weak-password': 'La password deve avere almeno 6 caratteri.',
+  'auth/email-already-in-use': 'Esiste già un account con questa email: usa "Accedi".',
+  'auth/invalid-credential': 'Email o password sbagliate.',
+  'auth/wrong-password': 'Email o password sbagliate.',
+  'auth/user-not-found': 'Nessun account con questa email: usa "Crea account".',
+  'auth/too-many-requests': 'Troppi tentativi: riprova tra qualche minuto.',
+  'auth/network-request-failed': 'Nessuna connessione a internet.',
+  'auth/operation-not-allowed': 'L’accesso con email non è ancora attivo nel progetto Firebase.',
+  'auth/popup-blocked': 'Il browser ha bloccato la finestra di Google: consenti i popup e riprova.',
+  'auth/unauthorized-domain': 'Questo indirizzo non è autorizzato nel progetto Firebase.',
+};
+let authMode = 'in';
+function openAuth(note) {
   if (!S.cloud) { toast('Il cloud non è raggiungibile ora: i dati restano su questo dispositivo.'); return; }
-  try { await S.cloud.login(); } catch (e) { if (e?.code !== 'auth/popup-closed-by-user') toast('Accesso non riuscito.'); }
+  $('auNote').textContent = note || 'Ognuno entra con il suo account: vedi i gruppi di cui fai parte e le spese che aggiungono gli altri.';
+  $('auErr').hidden = true; setAuthMode('in');
+  $('dAuth').showModal();
 }
-$('loginBtn').onclick = doLogin;
-$('sync').onclick = () => { if (!S.user) doLogin(); else toast('I gruppi sono salvati nel tuo cloud di Vetro.'); };
+function setAuthMode(m) {
+  authMode = m;
+  document.querySelectorAll('#auMode button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.m === m)));
+  $('auNameF').hidden = m !== 'up';
+  $('auName').required = m === 'up';
+  $('auPass').autocomplete = m === 'up' ? 'new-password' : 'current-password';
+  $('auGo').textContent = m === 'up' ? 'Crea account' : 'Accedi';
+  $('auReset').hidden = m === 'up';
+}
+const authErr = e => { $('auErr').textContent = AUTH_ERR[e?.code] || 'Non riuscito: ' + (e?.code || e?.message || 'errore'); $('auErr').hidden = false; };
+$('auMode').onclick = e => { const b = e.target.closest('button'); if (b) { setAuthMode(b.dataset.m); $('auErr').hidden = true; } };
+$('auGoogle').onclick = async () => { try { await S.cloud.google(); } catch (e) { if (e?.code !== 'auth/popup-closed-by-user' && e?.code !== 'auth/cancelled-popup-request') authErr(e); } };
+$('fAuth').onsubmit = async e => {
+  e.preventDefault(); $('auErr').hidden = true; $('auGo').disabled = true;
+  const em = $('auEmail').value.trim(), pw = $('auPass').value;
+  try {
+    if (authMode === 'up') { const n = $('auName').value.trim(); if (!n) throw {code:'x', message:'Scrivi il tuo nome.'}; await S.cloud.signUp(em, pw, n); }
+    else await S.cloud.signIn(em, pw);
+  } catch (err) { err?.code === 'x' ? ($('auErr').textContent = err.message, $('auErr').hidden = false) : authErr(err); }
+  finally { $('auGo').disabled = false; }
+};
+$('auReset').onclick = async () => {
+  const em = $('auEmail').value.trim();
+  if (!em) { $('auErr').textContent = 'Scrivi prima la tua email, poi tocca di nuovo "Password dimenticata?".'; $('auErr').hidden = false; return; }
+  try { await S.cloud.reset(em); $('auErr').hidden = true; toast('Ti abbiamo mandato un’email per scegliere una nuova password.'); } catch (err) { authErr(err); }
+};
+function renderAccount() {
+  const u = S.user, b = $('acctBtn');
+  b.hidden = !u;
+  if (u) { const n = u.displayName || u.email || '?'; b.textContent = n.trim()[0].toUpperCase(); b.title = n; }
+}
+$('acctBtn').onclick = () => {
+  const u = S.user; if (!u) return;
+  $('acName').textContent = u.displayName || 'Senza nome';
+  $('acMail').textContent = u.email || '';
+  $('dAcct').showModal();
+};
+$('acOut').onclick = async () => { $('dAcct').close(); await S.cloud.out(); toast('Sei uscito.'); };
+$('loginBtn').onclick = () => openAuth();
+$('sync').onclick = () => { if (!S.user) openAuth(); else toast(`Hai accesso come ${S.user.displayName || S.user.email}. I gruppi sono condivisi con i loro partecipanti.`); };
+
+// ---------- inviti: #join=<id del gruppo> ----------
+let joining = false;
+async function handleJoin() {
+  const m = location.hash.match(/^#join=([a-z0-9]{16,})$/); if (!m || joining || !S.cloud) return;
+  const id = m[1];
+  if (!S.user) { if (!$('dAuth').open) openAuth('Ti hanno invitato in un gruppo di Dividi: accedi o crea un account per entrare.'); return; }
+  if (S.groups[id]) { location.replace('#g=' + id); return; }
+  joining = true;
+  try { await S.cloud.join(id); location.replace('#g=' + id); toast('Sei entrato nel gruppo.'); }
+  catch { toast('Link non valido, oppure il gruppo è stato eliminato.'); location.replace('#'); }
+  finally { joining = false; }
+}
 
 // ================= interfaccia =================
 let toastT;
@@ -482,10 +688,11 @@ function toast(m) { const t = $('toast'); t.textContent = m; t.hidden = false; c
 document.querySelectorAll('dialog').forEach(d => d.addEventListener('click', e => { if (e.target === d || e.target.closest('[data-close]')) d.close(); }));
 
 const grp = () => S.groups[S.cur];
+const upsert = (arr, x) => { const i = arr.findIndex(z => z.id === x.id); i >= 0 ? arr[i] = x : arr.push(x); };
 const nameOf = (g, id) => g.members.find(m => m.id === id)?.name ?? '—';
 const fmtDay = iso => new Date(iso + 'T12:00').toLocaleDateString('it-IT', {weekday:'short', day:'numeric', month:'long', year: iso.slice(0, 4) === String(new Date().getFullYear()) ? undefined : 'numeric'});
 
-function route() { $('q').value = ''; S.tab = 'spese'; render(); scrollTo(0, 0); }
+function route() { $('q').value = ''; S.tab = 'spese'; render(); scrollTo(0, 0); handleJoin(); }
 window.addEventListener('hashchange', route);
 
 function render() {
@@ -493,6 +700,9 @@ function render() {
   S.cur = m && S.groups[decodeURIComponent(m[1])] ? decodeURIComponent(m[1]) : null;
   const g = grp();
   if (!g) document.title = 'Dividi';
+  $('inviteBtn').hidden = !(g && isCloud(g));
+  // appena entrato in un gruppo condiviso: chiedi chi sei (una volta per sessione)
+  if (g && isCloud(g) && S.user && !meOf(g) && !whoAsked.has(g.id) && !document.querySelector('dialog[open]')) { whoAsked.add(g.id); setTimeout(() => openWho(g), 0); }
   $('vHome').hidden = !!g; $('vGroup').hidden = !g; $('fab').hidden = !g;
   g ? renderGroup(g) : renderHome();
 }
@@ -501,7 +711,7 @@ function renderHome() {
   const all = Object.values(S.groups).sort((a, b) => (b.updated || 0) - (a.updated || 0));
   const card = g => {
     const {per, total} = summary(g);
-    const me = g.me && per[g.me];
+    const me = meOf(g) && per[meOf(g)];
     let pill = '<span class="pill info">Nessuna spesa</span>';
     if (g.expenses.some(e => e.kind !== 'transfer')) {
       if (!me || Math.abs(me.bal) < 1) pill = '<span class="pill ok">Sei in pari</span>';
@@ -528,7 +738,7 @@ function renderGroup(g) {
   const spese = g.expenses.filter(e => e.kind !== 'transfer');
   $('sTot').textContent = money(total, cur);
   $('sTotS').textContent = spese.length ? `${spese.length} spese, ${money(Math.round(total / Math.max(1, g.members.length)), cur)} a testa in media` : 'ancora nessuna spesa';
-  const me = g.me && per[g.me];
+  const me = meOf(g) && per[meOf(g)];
   $('sMineT').textContent = me ? 'La tua parte' : 'Persone';
   $('sMine').textContent = me ? money(me.share, cur) : String(g.members.length);
   $('sMineS').textContent = me ? `hai pagato ${money(me.paid, cur)}` : 'indica chi sei in "Gruppo e persone"';
@@ -552,12 +762,12 @@ function renderGroup(g) {
     if (e.kind === 'transfer') {
       html += `<button class="item transfer" data-e="${e.id}"><span class="emo sm">⇄</span><div style="min-width:0"><div class="tt">${esc(nameOf(g, e.payer))} → ${esc(nameOf(g, e.to))}</div><div class="meta">Rimborso</div></div><div class="r"><span class="amt">${money(e.amount, cur)}</span></div></button>`;
     } else {
-      const o = owed(e), mine = g.me ? (o[g.me] || 0) : null;
+      const o = owed(e), mine = meOf(g) ? (o[meOf(g)] || 0) : null;
       const n = Object.keys(o).length;
       let mineTxt = '';
-      if (g.me) {
-        const net = (e.payer === g.me ? e.amount : 0) - (mine || 0);
-        mineTxt = !mine && e.payer !== g.me ? '<span class="meta">non ti riguarda</span>' : net > 0 ? `<span class="meta pos">ti devono ${money(net, cur)}</span>` : net < 0 ? `<span class="meta neg">tua parte ${money(-net, cur)}</span>` : '<span class="meta">pari</span>';
+      if (meOf(g)) {
+        const net = (e.payer === meOf(g) ? e.amount : 0) - (mine || 0);
+        mineTxt = !mine && e.payer !== meOf(g) ? '<span class="meta">non ti riguarda</span>' : net > 0 ? `<span class="meta pos">ti devono ${money(net, cur)}</span>` : net < 0 ? `<span class="meta neg">tua parte ${money(-net, cur)}</span>` : '<span class="meta">pari</span>';
       }
       html += `<button class="item" data-e="${e.id}"><span class="emo sm">${CAT[e.cat]?.e || '📦'}</span><div style="min-width:0"><div class="tt">${esc(e.desc)}</div><div class="meta">Pagato da ${esc(nameOf(g, e.payer))} · ${n === g.members.length ? 'tra tutti' : 'tra ' + n} ${e.split.mode !== 'equal' ? '· ' + MODE_LABEL[e.split.mode] : ''}</div></div><div class="r"><span class="amt">${money(e.amount, cur)}</span>${mineTxt}</div></button>`;
     }
@@ -569,7 +779,7 @@ function renderGroup(g) {
   const maxB = Math.max(1, ...Object.values(per).map(v => Math.abs(v.bal)));
   $('balList').innerHTML = g.members.map(m => {
     const b = per[m.id]?.bal || 0, w = Math.round(Math.abs(b) / maxB * 100);
-    return `<div class="brow"><span class="nm">${esc(m.name)}${m.id === g.me ? ' <span class="faint">(tu)</span>' : ''}</span><span class="amt ${b > 0 ? 'pos' : b < 0 ? 'neg' : 'faint'}">${b ? (b > 0 ? '+' : '−') + money(Math.abs(b), cur) : 'in pari'}</span>
+    return `<div class="brow"><span class="nm">${esc(m.name)}${m.id === meOf(g) ? ' <span class="faint">(tu)</span>' : ''}</span><span class="amt ${b > 0 ? 'pos' : b < 0 ? 'neg' : 'faint'}">${b ? (b > 0 ? '+' : '−') + money(Math.abs(b), cur) : 'in pari'}</span>
       <div class="dtrack" aria-hidden="true"><span>${b < 0 ? `<i style="width:${w}%"></i>` : ''}</span><span>${b > 0 ? `<i style="width:${w}%"></i>` : ''}</span></div></div>`;
   }).join('');
   const st = settle(per);
@@ -598,9 +808,8 @@ $('q').oninput = () => render();
 $('expList').onclick = e => { const b = e.target.closest('[data-e]'); if (!b) return; const x = grp().expenses.find(z => z.id === b.dataset.e); x.kind === 'transfer' ? openTransfer(x) : openExpense(x); };
 $('setList').onclick = async e => {
   const b = e.target.closest('[data-settle]'); if (!b) return;
-  const t = S._settle[+b.dataset.settle], g = clone(grp());
-  g.expenses.push({id:uid(), kind:'transfer', payer:t.from, to:t.to, amount:t.amount, date:todayISO(), created:Date.now()});
-  await saveGroup(g); toast(`Registrato: ${nameOf(g, t.from)} ha dato ${money(t.amount, g.currency)} a ${nameOf(g, t.to)}.`);
+  const t = S._settle[+b.dataset.settle], g = grp(), x = {id:uid(), kind:'transfer', payer:t.from, to:t.to, amount:t.amount, date:todayISO(), created:Date.now()};
+  await mutate(g.id, z => z.expenses.push(x)); toast(`Registrato: ${nameOf(g, t.from)} ha dato ${money(t.amount, g.currency)} a ${nameOf(g, t.to)}.`);
 };
 $('addExp').onclick = () => openExpense(null);
 $('addTransfer').onclick = () => openTransfer(null);
@@ -609,7 +818,11 @@ $('addTransfer').onclick = () => openTransfer(null);
 let gDraft = null;
 function openGroup(g) {
   gDraft = g ? clone(g) : {id:uid(), name:'', emoji:EMOJI[0], currency:'EUR', members:[], expenses:[], created:Date.now()};
-  if (!g) { const myName = localStorage.getItem('dividi-me') || ''; if (myName) { const id = uid(); gDraft.members.push({id, name:myName}); gDraft.me = id; } }
+  gDraft.me = g ? meOf(g) : '';
+  if (!g) { const myName = S.user?.displayName || localStorage.getItem('dividi-me') || ''; if (myName) { const id = uid(); gDraft.members.push({id, name:myName}); gDraft.me = id; } }
+  const owner = !g || !isCloud(g) || g.ownerUid === S.user?.uid;
+  $('grDelete').textContent = owner ? 'Elimina' : 'Esci dal gruppo';
+  $('grInvite').hidden = !(g && isCloud(g));
   $('dGroupT').textContent = g ? 'Gruppo e persone' : 'Nuovo gruppo';
   $('grName').value = gDraft.name; $('grCur').value = gDraft.currency;
   $('grCur').disabled = !!(g && g.expenses.length);
@@ -625,11 +838,12 @@ function drawGroupDlg() {
   const used = new Set(gDraft.expenses.flatMap(e => [e.payer, e.to, ...Object.keys(e.split?.parts || {})]));
   $('grMembers').innerHTML = gDraft.members.length ? gDraft.members.map(m => `<div class="mrow"><input type="text" value="${esc(m.name)}" data-mn="${m.id}" maxlength="40" aria-label="Nome"><button type="button" class="icon-btn" data-mdel="${m.id}" ${used.has(m.id) ? 'disabled title="Ha delle spese: non si può togliere" style="opacity:.35;cursor:not-allowed"' : 'title="Togli"'} aria-label="Togli ${esc(m.name)}">✕</button></div>`).join('')
     : '<p class="faint" style="margin:0;font-size:13px">Aggiungi te e le persone con cui dividi le spese.</p>';
+  if (isCloud(gDraft)) $('grMembers').querySelectorAll('.mrow').forEach((r, i) => { const m = gDraft.members[i]; if (m.uid) r.insertAdjacentHTML('beforeend', `<span class="pill ${m.uid === S.user?.uid ? 'info' : 'ok'}" style="grid-column:1/-1;justify-self:start;margin-top:-4px">${m.uid === S.user?.uid ? 'Il tuo account' : 'Ha un account collegato'}</span>`); });
   $('grMe').innerHTML = '<option value="">— nessuno —</option>' + gDraft.members.map(m => `<option value="${m.id}" ${m.id === gDraft.me ? 'selected' : ''}>${esc(m.name)}</option>`).join('');
 }
 $('grEmo').onclick = e => { const b = e.target.closest('[data-emo]'); if (b) { gDraft.emoji = b.dataset.emo; drawGroupDlg(); } };
 $('grMembers').oninput = e => { const i = e.target.closest('[data-mn]'); if (i) { gDraft.members.find(m => m.id === i.dataset.mn).name = i.value; const o = $('grMe').querySelector(`option[value="${i.dataset.mn}"]`); if (o) o.textContent = i.value; } };
-$('grMembers').onclick = e => { const b = e.target.closest('[data-mdel]'); if (b && !b.disabled) { gDraft.members = gDraft.members.filter(m => m.id !== b.dataset.mdel); if (gDraft.me === b.dataset.mdel) gDraft.me = ''; drawGroupDlg(); } };
+$('grMembers').onclick = e => { const b = e.target.closest('[data-mdel]'); if (b && !b.disabled) { (gDraft._removed ||= []).push(b.dataset.mdel); gDraft.members = gDraft.members.filter(m => m.id !== b.dataset.mdel); if (gDraft.me === b.dataset.mdel) gDraft.me = ''; drawGroupDlg(); } };
 $('grMe').onchange = e => gDraft.me = e.target.value;
 function addMember() {
   const n = $('grNew').value.trim(); if (!n) return;
@@ -650,14 +864,39 @@ $('fGroup').onsubmit = async e => {
   const isNew = !S.groups[gDraft.id];
   if (gDraft.me) { const n = gDraft.members.find(m => m.id === gDraft.me)?.name; if (n) localStorage.setItem('dividi-me', n); }
   $('dGroup').close();
-  await saveGroup(gDraft);
-  if (isNew) location.hash = 'g=' + encodeURIComponent(gDraft.id);
+  const d = clone(gDraft);
+  if (isNew) {
+    if (cloudOn()) d.members.forEach(m => { if (m.id === d.me) m.uid = S.user.uid; });
+    const id = await createGroup(d);
+    location.hash = 'g=' + encodeURIComponent(id); return;
+  }
+  // applico le mie modifiche sulla versione più recente: chi si è collegato nel frattempo resta collegato
+  await mutate(d.id, g => {
+    const mine = S.user?.uid, cloud = isCloud(g);
+    const prev = Object.fromEntries(g.members.map(m => [m.id, m]));
+    g.name = d.name; g.emoji = d.emoji; if (!g.expenses.length) g.currency = d.currency;
+    g.members = d.members.map(m => {
+      const out = {id:m.id, name:m.name}, uidNow = prev[m.id]?.uid;
+      if (uidNow && uidNow !== mine) out.uid = uidNow;
+      if (cloud && mine && m.id === d.me) out.uid = mine;
+      return out;
+    });
+    // le persone aggiunte nel frattempo da altri non vanno perse
+    for (const m of Object.values(prev)) if (!g.members.some(x => x.id === m.id) && !gDraft._removed?.includes(m.id)) g.members.push(m);
+    if (cloud) delete g.me; else g.me = d.me;
+  });
 };
-$('grArchive').onclick = async () => { const g = clone(S.groups[gDraft.id]); g.archived = !g.archived; $('dGroup').close(); await saveGroup(g); toast(g.archived ? 'Gruppo archiviato.' : 'Gruppo riattivato.'); };
+$('grArchive').onclick = async () => { const v = !S.groups[gDraft.id].archived; $('dGroup').close(); await mutate(gDraft.id, g => g.archived = v); toast(v ? 'Gruppo archiviato.' : 'Gruppo riattivato.'); };
 $('grDelete').onclick = async () => {
-  if (!confirm(`Eliminare il gruppo "${gDraft.name}" con tutte le sue spese? Non si può annullare.`)) return;
+  const g = S.groups[gDraft.id];
+  if (isCloud(g) && g.ownerUid !== S.user?.uid) {
+    if (!confirm(`Uscire dal gruppo "${g.name}"? Le spese restano agli altri; per rientrare serve di nuovo il link d'invito.`)) return;
+    $('dGroup').close(); location.hash = ''; await leaveGroup(g.id); toast('Sei uscito dal gruppo.'); return;
+  }
+  if (!confirm(`Eliminare il gruppo "${gDraft.name}" con tutte le sue spese${isCloud(g) ? ', per tutti i partecipanti' : ''}? Non si può annullare.`)) return;
   $('dGroup').close(); location.hash = ''; await removeGroup(gDraft.id); toast('Gruppo eliminato.');
 };
+$('grInvite').onclick = () => { $('dGroup').close(); openInvite(); };
 
 // ---------- spesa ----------
 let xDraft = null;
@@ -665,7 +904,7 @@ $('exCat').innerHTML = CATS.map(([k, e, n]) => `<option value="${k}">${e} ${n}</
 function openExpense(x) {
   const g = grp();
   const everyone = Object.fromEntries(g.members.map(m => [m.id, 1]));
-  xDraft = x ? clone(x) : {id:uid(), kind:'expense', desc:'', amount:0, payer:g.me || g.members[0].id, date:todayISO(), cat:'cibo', split:{mode:'equal', parts:everyone}, created:Date.now()};
+  xDraft = x ? clone(x) : {id:uid(), kind:'expense', desc:'', amount:0, payer:meOf(g) || g.members[0].id, date:todayISO(), cat:'cibo', split:{mode:'equal', parts:everyone}, created:Date.now()};
   // valori di partenza per ogni modo, così cambiare modo non perde quello che hai scritto
   xDraft._in = {exact:{}, shares:{}, percent:{}};
   const cur = g.currency;
@@ -754,12 +993,12 @@ $('exAmt').oninput = () => { xDraft.split.mode === 'equal' ? drawParts() : updat
 $('fExp').onsubmit = async e => {
   e.preventDefault();
   const r = readParts(); if (!(r.ok && r.amount > 0)) return;
-  const g = clone(grp());
+  const g = grp();
   const x = {id:xDraft.id, kind:'expense', desc:$('exDesc').value.trim() || 'Spesa', amount:r.amount, payer:$('exPayer').value, date:$('exDate').value || todayISO(), cat:$('exCat').value, split:{mode:xDraft.split.mode, parts:r.parts}, created:xDraft.created};
-  const i = g.expenses.findIndex(z => z.id === x.id); i >= 0 ? g.expenses[i] = x : g.expenses.push(x);
-  $('dExp').close(); await saveGroup(g); toast(i >= 0 ? 'Spesa aggiornata.' : 'Spesa aggiunta.');
+  const i = g.expenses.findIndex(z => z.id === x.id);
+  $('dExp').close(); await mutate(g.id, z => upsert(z.expenses, x)); toast(i >= 0 ? 'Spesa aggiornata.' : 'Spesa aggiunta.');
 };
-$('exDelete').onclick = async () => { if (!confirm('Eliminare questa spesa?')) return; const g = clone(grp()); g.expenses = g.expenses.filter(z => z.id !== xDraft.id); $('dExp').close(); await saveGroup(g); toast('Spesa eliminata.'); };
+$('exDelete').onclick = async () => { if (!confirm('Eliminare questa spesa?')) return; const id = xDraft.id; $('dExp').close(); await mutate(grp().id, z => z.expenses = z.expenses.filter(y => y.id !== id)); toast('Spesa eliminata.'); };
 
 // ---------- rimborso ----------
 let tDraft = null;
@@ -767,7 +1006,7 @@ function openTransfer(t) {
   const g = grp();
   const opts = g.members.map(m => `<option value="${m.id}">${esc(m.name)}</option>`).join('');
   $('trFrom').innerHTML = opts; $('trTo').innerHTML = opts;
-  tDraft = t ? clone(t) : {id:uid(), kind:'transfer', payer:g.me || g.members[0].id, to:g.members.find(m => m.id !== (g.me || g.members[0].id))?.id, amount:0, date:todayISO(), created:Date.now()};
+  tDraft = t ? clone(t) : {id:uid(), kind:'transfer', payer:meOf(g) || g.members[0].id, to:g.members.find(m => m.id !== (meOf(g) || g.members[0].id))?.id, amount:0, date:todayISO(), created:Date.now()};
   $('trFrom').value = tDraft.payer; $('trTo').value = tDraft.to;
   $('trAmt').value = t ? fmtInput(t.amount, g.currency) : ''; $('trDate').value = tDraft.date;
   $('dTrT').textContent = t ? 'Modifica rimborso' : 'Nuovo rimborso';
@@ -776,14 +1015,49 @@ function openTransfer(t) {
 }
 $('fTr').onsubmit = async e => {
   e.preventDefault();
-  const g = clone(grp()), amt = parseAmount($('trAmt').value, g.currency);
+  const g = grp(), amt = parseAmount($('trAmt').value, g.currency);
   const err = !amt || amt <= 0 ? 'Scrivi un importo valido.' : $('trFrom').value === $('trTo').value ? 'Scegli due persone diverse.' : '';
   if (err) { $('trErr').textContent = err; $('trErr').hidden = false; return; }
   const t = {...tDraft, payer:$('trFrom').value, to:$('trTo').value, amount:amt, date:$('trDate').value || todayISO()};
-  const i = g.expenses.findIndex(z => z.id === t.id); i >= 0 ? g.expenses[i] = t : g.expenses.push(t);
-  $('dTr').close(); await saveGroup(g); toast('Rimborso registrato.');
+  $('dTr').close(); await mutate(g.id, z => upsert(z.expenses, t)); toast('Rimborso registrato.');
 };
-$('trDelete').onclick = async () => { if (!confirm('Eliminare questo rimborso?')) return; const g = clone(grp()); g.expenses = g.expenses.filter(z => z.id !== tDraft.id); $('dTr').close(); await saveGroup(g); toast('Rimborso eliminato.'); };
+$('trDelete').onclick = async () => { if (!confirm('Eliminare questo rimborso?')) return; const id = tDraft.id; $('dTr').close(); await mutate(grp().id, z => z.expenses = z.expenses.filter(y => y.id !== id)); toast('Rimborso eliminato.'); };
+
+// ---------- chi sei / invito ----------
+const whoAsked = new Set();
+function openWho(g) {
+  const free = g.members.filter(m => !m.uid);
+  $('whoList').innerHTML = free.length ? free.map(m => `<button class="item" data-who="${m.id}" style="grid-template-columns:auto minmax(0,1fr)"><span class="emo sm">👤</span><span class="tt">${esc(m.name)}</span></button>`).join('')
+    : '<p class="faint" style="margin:0">Tutte le persone hanno già un account collegato.</p>';
+  $('dWho').showModal();
+}
+$('whoList').onclick = async e => {
+  const b = e.target.closest('[data-who]'); if (!b) return;
+  const id = b.dataset.who, me = S.user.uid; $('dWho').close();
+  await mutate(S.cur, g => { g.members.forEach(m => { if (m.uid === me) delete m.uid; }); const m = g.members.find(x => x.id === id); if (m && !m.uid) m.uid = me; });
+  toast('Fatto: ora vedi la tua parte e il tuo saldo.');
+};
+$('whoNew').onclick = async () => {
+  const n = (prompt('Il tuo nome nel gruppo:', S.user.displayName || '') || '').trim(); if (!n) return;
+  const me = S.user.uid, id = uid(); $('dWho').close();
+  await mutate(S.cur, g => { g.members.forEach(m => { if (m.uid === me) delete m.uid; }); g.members.push({id, name:n, uid:me}); });
+  toast(`Ti ho aggiunto come ${n}.`);
+};
+const inviteLink = g => location.origin + location.pathname + '#join=' + g.id;
+function openInvite() {
+  const g = grp(); if (!g) return;
+  if (!isCloud(g)) { openAuth('Per invitare altre persone il gruppo deve stare nel cloud: accedi o crea un account.'); return; }
+  $('invTxt').textContent = `Chi riceve questo link entra in "${g.name}" con il proprio account.`;
+  $('invLink').value = inviteLink(g);
+  $('dInv').showModal(); $('invLink').select();
+}
+$('inviteBtn').onclick = openInvite;
+$('invLink').onclick = e => e.target.select();
+$('invShare').onclick = async () => {
+  const g = grp(), url = inviteLink(g), text = `Entra nel gruppo "${g.name}" su Dividi per segnare e dividere le spese:`;
+  try { if (navigator.share) { await navigator.share({title:g.name, text, url}); return; } } catch (e) { if (e?.name === 'AbortError') return; }
+  try { await navigator.clipboard.writeText(text + ' ' + url); toast('Link copiato: incollalo su WhatsApp o dove vuoi.'); } catch { $('invLink').select(); toast('Copia il link selezionato.'); }
+};
 
 // ---------- condividi ed esporta ----------
 $('shareBtn').onclick = async () => {

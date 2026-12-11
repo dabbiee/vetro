@@ -1,0 +1,45 @@
+rules_version = '2';
+// Regole per Dividi (gruppi di spese condivisi).
+// Da incollare nella console Firebase → Firestore Database → Regole, DENTRO il blocco
+// "match /databases/{database}/documents { ... }" già presente, accanto alla regola di Vetro
+// (non toccarla: i due blocchi convivono, ognuno protegge la sua collezione).
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    match /dividi/{gid} {
+      function signedIn() { return request.auth != null; }
+      function isMember() { return signedIn() && request.auth.uid in resource.data.uids; }
+
+      // leggere (anche l'elenco dei propri gruppi): solo chi fa parte del gruppo
+      allow read: if isMember();
+
+      // creare: chi crea è il proprietario e l'unico partecipante; id lungo (fa da link d'invito)
+      allow create: if signedIn()
+        && gid.size() >= 16
+        && request.resource.data.ownerUid == request.auth.uid
+        && request.resource.data.uids == [request.auth.uid];
+
+      // modificare:
+      //  - un partecipante può cambiare spese e persone (e uscire), ma non il proprietario
+      //  - chi ha il link d'invito può solo aggiungere sé stesso alla lista dei partecipanti
+      allow update: if (
+          isMember()
+          && request.resource.data.ownerUid == resource.data.ownerUid
+          && request.resource.data.uids is list
+          && request.resource.data.uids.size() <= 50
+          && resource.data.ownerUid in request.resource.data.uids
+        ) || (
+          signedIn()
+          && !(request.auth.uid in resource.data.uids)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['uids'])
+          && request.resource.data.uids.hasAll(resource.data.uids)
+          && request.resource.data.uids.size() == resource.data.uids.size() + 1
+          && request.auth.uid in request.resource.data.uids
+          && request.resource.data.uids.size() <= 50
+        );
+
+      // eliminare il gruppo: solo il proprietario
+      allow delete: if signedIn() && resource.data.ownerUid == request.auth.uid;
+    }
+  }
+}
