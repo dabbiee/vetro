@@ -1,6 +1,6 @@
 // Service worker di Dividi: rende l'app installabile e la apre anche offline.
-const CACHE = "dividi-v1";
-const SHELL = ["./", "./index.html", "./manifest.webmanifest", "../firebase-config.js", "../icon-192.png", "../icon-512.png"];
+const CACHE = "dividi-v2";
+const SHELL = ["./", "./index.html", "./manifest.webmanifest", "./supabase-config.js", "../icon-192.png", "../icon-512.png"];
 
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
